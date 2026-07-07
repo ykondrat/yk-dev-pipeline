@@ -1,19 +1,19 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "ai-tools",
+  "name": "dev-pipeline",
   "owner": {
     "name": "Yevhen Kondratyev"
   },
   "metadata": {
-    "description": "Complete 6-phase JS/TS development pipeline for Claude Code — from brainstorm (or investigation) to production-ready, tested, documented code. Ships 7 phase agents, 2 orchestrator skills, 5 slash commands, and a validated state schema.",
-    "version": "3.1.0"
+    "description": "Complete 6-phase JS/TS development pipeline for Claude Code — from brainstorm (or investigation) to production-ready, tested, documented code. Ships 7 phase agents, an orchestrator skill, 5 slash commands, and a validated state schema.",
+    "version": "3.2.0"
   },
   "plugins": [
     {
-      "name": "ai-tools",
+      "name": "dev-pipeline",
       "source": ".",
-      "description": "Agent-first 6-phase JS/TS development pipeline: independent agents for each phase, parallel code review, scoped tools, schema-validated state. Ships /pipeline-* slash commands. Falls back to skill-based orchestration on skill-only installs.",
-      "version": "3.1.0",
+      "description": "Agent-first 6-phase JS/TS development pipeline: independent agents for each phase, parallel code review, scoped tools, schema-validated state. Ships an orchestrator skill and /pipeline-* slash commands.",
+      "version": "3.2.0",
       "category": "development",
       "tags": ["typescript", "javascript", "code-review", "testing", "documentation", "pipeline", "investigation", "debugging", "agents", "parallel-review", "slash-commands", "schema"]
     }

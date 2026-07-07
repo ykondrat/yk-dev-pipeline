@@ -58,10 +58,14 @@ When writing partial results for parallel review, write to:
 **/references/code-review/review-checklists.md
 **/references/implementation/clean-code-principles.md
 **/references/implementation/js-ts-best-practices.md
+**/references/implementation/error-handling.md
+**/references/implementation/code-style.md
 ```
 
 **Load if applicable:**
 ```
+**/references/implementation/data-structures.md        — if perf-sensitive or custom data structures
+**/references/implementation/gof-patterns.md           — if design patterns / architecture under review
 **/references/implementation/security-patterns.md      — if HTTP/auth/sensitive data
 **/references/implementation/databases-sql.md          — if SQL databases
 **/references/implementation/databases-nosql.md        — if NoSQL databases
@@ -170,6 +174,18 @@ Record as `doc_impacts` in pipeline-state.json.
 
 ### Step 7: Generate Reports
 
+Before writing, load the worked examples as format templates. Use Glob to find
+them, then Read both:
+
+```
+**/examples/review.example.md
+**/examples/fix-plan.example.md
+```
+
+Match their structure, finding-ID scheme, severity/confidence notation, and the
+fix-plan task ordering. The inline formats below are the contract; the examples
+show what "good" looks like in practice.
+
 Write `review.md` (or focus-specific variant) and `fix-plan.md`.
 
 **review.md format:**
@@ -260,10 +276,39 @@ npx tsc --noEmit && npm run build && npm run lint && npm test
 Read finding outcomes from pipeline-state.json, compute acceptance rate, populate
 Review Effectiveness section.
 
-### Step 9: Update Pipeline State
+### Step 9: Present Findings & Validate with User
 
-Update `pipeline-state.json` with: status, verdict, findings counts, doc_impacts,
-cross_step_impacts, review_statistics (re-review).
+Before finalizing the verdict, present the review to the user and let them validate
+and clarify it — you are not the sole authority on what counts:
+
+> "Review complete: {verdict}. Findings — 🔴 {n} critical, 🟡 {n} major, 🔵 {n} minor,
+> ⚪ {n} nitpick. Top items: {1-3 lines}. Please review — flag any false positives,
+> disagree with a severity, or add context I may have missed before I finalize."
+
+Wait for the user's response. **Apply their clarifications:** if they identify a false
+positive, dispute a severity with justification, or supply missing context, update
+`review.md` and `fix-plan.md` and recompute the verdict accordingly, then re-present
+the revised summary. Loop until the user acknowledges the review.
+
+Do NOT change a finding just because the user pushes back — apply changes only when the
+clarification is technically justified; otherwise explain why the finding stands. Never
+downgrade a 🔴 Critical or 🟡 Major to unblock without a real technical reason. Only
+finalize the verdict (Step 10) after this validation.
+
+### Step 10: Update Pipeline State
+
+After validation, update `pipeline-state.json` with: status, verdict, findings counts,
+doc_impacts, cross_step_impacts, review_statistics (re-review).
+
+**Parallel review modes:**
+- **Focus run** — invoked for a single focus area (security / quality / compliance),
+  writing only your focus file: skip Steps 9–10 entirely. You do not present findings
+  to the user or touch the verdict/state — a consolidation run does that.
+- **Consolidation run** — invoked with the focus-file paths after the focus runs
+  return: merge and dedupe them into `review.md` + `fix-plan.md`, compute the verdict,
+  then run Step 9 (user-validation gate) and Step 10 (state update) as normal, and
+  delete the focus files. The user-facing validation lives here, not in the orchestrator.
+- **Full run** — a single non-parallel review: run all steps including 9–10.
 
 ---
 
@@ -297,27 +342,27 @@ cross_step_impacts, review_statistics (re-review).
 
 ## Severity Levels
 
-| Emoji | Level | Meaning | Blocks? |
-|-------|-------|---------|---------|
-| 🔴 | Critical | Security breach, data loss, crash | Yes |
-| 🟡 | Major | Wrong behavior, significant quality issue | Yes |
-| 🔵 | Minor | Edge case, readability, non-critical | No |
-| ⚪ | Nitpick | Style preference, micro-optimization | No |
+| Emoji  | Level      | Meaning                                   | Blocks?  |
+|--------|------------|-------------------------------------------|----------|
+| 🔴     | Critical   | Security breach, data loss, crash         | Yes      |
+| 🟡     | Major      | Wrong behavior, significant quality issue | Yes      |
+| 🔵     | Minor      | Edge case, readability, non-critical      | No       |
+| ⚪      | Nitpick    | Style preference, micro-optimization      | No       |
 
 ---
 
 ## Verdicts
 
-| Verdict | When | Action | `pipeline-state.json` status |
-|---------|------|--------|-----------------------------|
-| 🛑 Block | Critical issues | Fix → re-review | `blocked` |
-| ⚠️ Request Changes | Major issues | Fix → re-review | `blocked` |
-| ✅ Approve+ | Only minor/nitpick | Proceed | `completed` |
-| ✅ Approve | Clean | Proceed | `completed` |
+| Verdict            | When               | Action          | `pipeline-state.json` status |
+|--------------------|--------------------|-----------------|------------------------------|
+| 🛑 Block           | Critical issues    | Fix → re-review | `blocked`                    |
+| ⚠️ Request Changes | Major issues       | Fix → re-review | `blocked`                    |
+| ✅ Approve+         | Only minor/nitpick | Proceed         | `completed`                  |
+| ✅ Approve          | Clean              | Proceed         | `completed`                  |
 
 ### Verdict → State Mapping (MUST follow)
 
-When you update `pipeline-state.json` in Step 9, the `phases["code-review"]` object
+When you update `pipeline-state.json` in Step 10, the `phases["code-review"]` object
 MUST satisfy [`pipeline-state.schema.json`](../pipeline-state.schema.json):
 
 - `🛑 Block` **or** `⚠️ Request Changes` → `"status": "blocked"` → orchestrator routes
@@ -381,7 +426,8 @@ Before completing, verify:
 - [ ] review.md covers all findings with severity, file:line, impact, fix
 - [ ] fix-plan.md has prioritized fixes (if blocking/request-changes)
 - [ ] Doc impacts identified and recorded
-- [ ] pipeline-state.json updated
+- [ ] User presented with findings and given a chance to clarify/dispute before finalizing
+- [ ] pipeline-state.json updated (verdict finalized only after user validation)
 - [ ] Verdict is consistent with findings (no approve with unfixed criticals)
 - [ ] Confidence scores on all findings
 
@@ -394,5 +440,6 @@ Before completing, verify:
 - **Evidence-based** — Every finding has file:line, code snippet, impact
 - **Proportional** — Don't bury criticals under nitpicks
 - **Don't fix** — Review and report. Let implementation fix.
+- **Validate with the user** — Present findings, accept technically-justified clarifications, but never downgrade a real critical to unblock
 - **Respect history** — Re-reviews honor dismissed findings with valid reasoning
 - **Track effectiveness** — Review statistics help calibrate future reviews

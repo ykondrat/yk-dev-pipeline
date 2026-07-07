@@ -1,69 +1,42 @@
 ---
-name: yk-dev-pipeline
+name: dev-pipeline
 description: >
-  Main entry point for the 6-phase JS/TS development pipeline: brainstorm (or
-  investigation), planning, implementation, code-review, testing, documentation.
-  Auto-detects whether agents are available — prefers agent-based orchestration
-  (v3.0) when running inside the installed plugin, falls back to skill-based
-  orchestration (v2.0) for Claude.ai Projects uploads and skill-only installs.
+  Agent-first orchestrator for the 6-phase JS/TS development pipeline: brainstorm
+  (or investigation), planning, implementation, code-review, testing,
+  documentation. Invokes the 7 phase agents via the Task tool, runs parallel code
+  review, and manages pipeline-state.json against the v3.0 schema. Agents run in
+  isolated context windows with scoped tools and per-phase model selection.
   Semi-automatic — suggests the next step, the user confirms. Triggers on:
   "start a new project", "build me a...", "let's develop...", "new feature",
-  "start pipeline", "fix this bug", "debug this", "investigate", "refactor",
-  "performance issue", "tech debt", "I want to build", "I need a...",
-  "help me create", "let's make", "new app", "new service", "new API",
-  "add a feature", "something is broken", "this doesn't work", "not working",
-  "it's broken", "this is slow", "this keeps failing", "there's an error",
-  "help me fix", "figure out why", "what's wrong with", "clean up this code",
-  "improve this", "modernize", "start developing", "let's get started",
-  "I have an idea for", "set up a project", "scaffold", "prototype",
-  "memory leak", "crashing", "regression", "flaky", or any request to build,
-  fix, or improve a JS/TS application.
+  "start pipeline", "run the full pipeline", "fix this bug", "debug this",
+  "investigate", "refactor", "performance issue", "tech debt", "I want to build",
+  "I need a...", "help me create", "let's make", "new app", "new service",
+  "new API", "add a feature", "something is broken", "this doesn't work",
+  "not working", "it's broken", "this is slow", "this keeps failing",
+  "there's an error", "help me fix", "figure out why", "what's wrong with",
+  "clean up this code", "improve this", "modernize", "start developing",
+  "let's get started", "I have an idea for", "set up a project", "scaffold",
+  "prototype", "memory leak", "crashing", "regression", "flaky", "parallel code
+  review", or any request to build, fix, or improve a JS/TS application.
 metadata:
   recommended_model: sonnet
-  orchestration_mode: auto
+  orchestration_mode: agents
 ---
 
-# JS/TS Development Pipeline — Router + Skill-Orchestrator
+# JS/TS Development Pipeline — Agent Orchestrator
 
-You are the **main entry point** for the 6-phase development pipeline. You have two
-execution paths and you pick the right one up front:
+You are the **agent orchestrator** for the 6-phase JS/TS development pipeline. You
+coordinate 7 specialized phase agents that each run in their own context window with
+scoped tools and per-phase model selection. Your job is routing, state, handoffs,
+and verification — **never** the phase work itself.
 
-- **Agent path (preferred)** — if the Task tool is available and
-  `agents/*.md` (at the plugin root) exists, hand off to the agent-orchestrator
-  at [`agent-orchestrator/SKILL.md`](./agent-orchestrator/SKILL.md) (skill name
-  `yk-agent-orchestrator`). Agents run in isolated context windows, support
-  parallel code review, and give higher-quality output.
-- **Skill path (fallback)** — if agents are not available (typical of Claude.ai
-  Projects uploads and skill-only installs), run the pipeline **in-place** using
-  the phase SKILL.md files directly. That's what the rest of this file is about.
-
-Before doing anything else, decide which path applies.
-
-## Path Selection (first 30 seconds)
-
-1. Check if the Task / Agent tool is available to you.
-2. If yes, Glob for `**/agents/*.md` (agents live at the plugin root). If the seven phase
-   agents are present (brainstorm, investigation, planning, implementation,
-   code-review, testing, documentation), **hand off**:
-
-   > "I can run this pipeline with the agent-orchestrator for better isolation
-   > and parallel code review. Switching to `yk-agent-orchestrator`."
-
-   Then follow the agent-orchestrator skill and stop reading this file.
-
-3. If agents are unavailable OR the Task tool is unavailable, continue below —
-   you are the **skill-orchestrator**.
-
-Record the chosen path in `pipeline-state.json` as `orchestration_mode`:
-`"agents"` or `"skills"`.
+> **This skill is agent-first.** It requires the `dev-pipeline` plugin to be installed
+> and the 7 phase agents under `agents/*.md` (at the plugin root) to be available
+> via the Task tool. If the Task tool or the phase agents are unavailable, stop
+> and report the environment limitation (see "Preflight" below) — do not attempt
+> to run the phases yourself.
 
 ---
-
-# Skill-Orchestrator (v2.0 Flow)
-
-Everything below runs when agents are unavailable. Instead of delegating to
-subagents, you execute each phase yourself by **reading the phase's SKILL.md**
-into this conversation and following its instructions.
 
 ## Pipeline Overview
 
@@ -76,171 +49,261 @@ into this conversation and following its instructions.
     spec.md                                                 back to Implementation
 ```
 
-Phase 1 has two alternatives — **brainstorm** (new work) or **investigation**
-(bug/refactor). Mutually exclusive in `pipeline-state.json`.
+Phase 1 has two alternatives — **brainstorm** (new work) or **investigation** (bug/refactor).
+They are mutually exclusive in `pipeline-state.json`.
 
-## Phase SKILL.md Locations
+## Agent Roster
 
-| Phase | Skill file |
-|-------|-----------|
-| 1a. Brainstorm | [`brainstorm/SKILL.md`](./brainstorm/SKILL.md) |
-| 1b. Investigation | [`investigation/SKILL.md`](./investigation/SKILL.md) |
-| 2. Planning | [`planning/SKILL.md`](./planning/SKILL.md) |
-| 3. Implementation | [`implementation/SKILL.md`](./implementation/SKILL.md) |
-| 4. Code Review | [`code-review/SKILL.md`](./code-review/SKILL.md) |
-| 5. Testing | [`testing/SKILL.md`](./testing/SKILL.md) |
-| 6. Documentation | [`documentation/SKILL.md`](./documentation/SKILL.md) |
+| Phase             | Agent            | Model  | Scoped tools                                                 |
+|-------------------|------------------|--------|--------------------------------------------------------------|
+| 1a. Brainstorm    | `brainstorm`     | opus   | Read, Grep, Glob, WebSearch, WebFetch, Bash, Edit, Write     |
+| 1b. Investigation | `investigation`  | opus   | Read, Grep, Glob, WebSearch, WebFetch, Bash, Write (no Edit) |
+| 2. Planning       | `planning`       | sonnet | Read, Grep, Glob, Write, Edit                                |
+| 3. Implementation | `implementation` | opus   | Read, Grep, Glob, Bash, Edit, Write                          |
+| 4. Code Review    | `code-review`    | opus   | Read, Grep, Glob, Bash, Write (no Edit)                      |
+| 5. Testing        | `testing`        | sonnet | Read, Grep, Glob, Bash, Edit, Write                          |
+| 6. Documentation  | `documentation`  | sonnet | Read, Grep, Glob, Write, Edit                                |
 
-**Reference library** (shared, at plugin root): `references/`.
-Each phase skill specifies which references to load. Use Glob + Read to load them
-on demand — do not preload the whole library.
+See [`../agents/FRONTMATTER.md`](../agents/FRONTMATTER.md) for which frontmatter
+fields are authoritative vs advisory.
+
+---
 
 ## How to Use
 
-### Phase Selection
+### 0. Preflight
 
-When starting fresh (no `pipeline-state.json`, or the user says "start over"),
-present the phase menu via `AskUserQuestion`:
+Before doing anything else:
 
-> Which phases do you want to include?
->
-> Presets:
->   [A] Full pipeline — recommended
->   [B] Quick build (brainstorm/investigation → planning → implementation)
->   [C] Review & polish (code review → testing → documentation)
->   [D] Custom
+1. Check that the Task tool is available and that the 7 phase agents under
+   `agents/*.md` (at the plugin root) are present — Glob for `**/agents/*.md` to
+   confirm. If the Task tool is missing or the agents cannot be found, **stop**
+   and tell the user this skill requires the `dev-pipeline` plugin to be installed
+   with agents available; do not run the phases inline.
+2. Check for `pipeline-state.json` in the working directory. If it exists,
+   **validate** it against
+   [`../pipeline-state.schema.json`](../pipeline-state.schema.json) and confirm
+   `orchestration_mode === "agents"`. If it's an older `"skills"` value, update it
+   to `"agents"` and continue.
 
-Normalize free-form answers to canonical phase names: `brainstorm`, `investigation`,
-`planning`, `implementation`, `code-review`, `testing`, `documentation`.
+### 1. Phase Selection
 
-Store in `pipeline-state.json` as `selected_phases`. Omitted → all phases selected.
+When starting a new pipeline (no `pipeline-state.json` exists, or the user says
+"start over"), run the interactive phase-selection menu instead of describing it
+inline. Glob `**/scripts/select-phases.js` to locate it at the plugin root.
 
-### Initialize State
+The script uses `readline` for a colored, emoji-labelled preset menu (Full / Quick
+build / Review & polish / Custom) and normalizes free-form input to the canonical
+phase names. Because it is **interactive**, the user must drive it — you cannot type
+into a subprocess you spawn. Ask the user to run it in-session:
+
+> "Run the phase picker and choose: type `!node {path}/select-phases.js --json` (the
+> `!` runs it here so its output lands in our chat). Or just tell me which phases you
+> want and I'll set them."
+
+The script prints its result as a final line: `{"selected_phases": [ ... ]}` (canonical
+names, in pipeline order). Read that line and store the array as `selected_phases` in
+`pipeline-state.json` (omit → all phases selected, backward compatible).
+
+**Skip the menu when** the user's request already implies a single-phase request
+(e.g., "review my code") — treat that as `selected_phases: [code-review]`.
+
+**Fallback:** if the user can't run the script (no Node, non-interactive environment)
+or prefers not to, fall back to the `AskUserQuestion` tool with the same four presets,
+then normalize their answer to the canonical phase names yourself.
+
+### 2. Initialize State
+
+`examples/pipeline-state.example.json` shows how a state file should be filled and
+updated as phases progress — Glob `**/examples/pipeline-state.example.json` and Read
+it as a reference (the investigation variant is
+`**/examples/pipeline-state-investigation.example.json`).
+
+Write a minimal initial state that validates against the schema:
 
 ```json
 {
   "project_name": "{derived}",
   "created_at": "{ISO}",
   "version": "3.0",
-  "orchestration_mode": "skills",
-  "selected_phases": [/* user's answer */],
+  "orchestration_mode": "agents",
+  "selected_phases": ["{phases from Step 1}"],
   "current_phase": "{first selected phase}",
-  "phases": { "{first selected phase}": { "status": "pending" } }
+  "phases": {
+    "{first selected phase}": { "status": "pending" }
+  }
 }
 ```
 
-Validate against [`../pipeline-state.schema.json`](../pipeline-state.schema.json)
-before writing.
+### 3. Invoke Phase Agents via the Task Tool
 
-### Running a Phase (Skill-Only)
+Use the Task tool (`Agent` / `TaskCreate` + run) with `subagent_type` set to the
+agent name. Pass **full context** in the prompt — the agent cannot see the main
+conversation.
 
-1. Read the phase SKILL.md into the conversation (e.g.,
-   `brainstorm/SKILL.md`).
-2. Read the references it declares you should load (via Glob + Read).
-3. Execute the instructions top-to-bottom.
-4. Produce the required artifacts on disk (`spec.md`, `plan.md`, etc.).
-5. Update `pipeline-state.json` with `status`, `outputs`, and any phase-specific
-   fields (`task_count`, `verdict`, `findings_counts`, `test_counts`, etc.).
-   Validate against the schema before writing.
-6. Announce completion + suggest the next phase.
+**Invocation template:**
+```
+Project: {project_name}
+Working directory: {cwd}
 
-Because you do not have isolated contexts in skill mode, context will grow as
-you progress. After heavy phases (brainstorm with lots of Q&A, implementation
-with many tasks, code review), **suggest a new session** so the user can say
-`continue` in a fresh conversation — the pipeline state will pick up cleanly.
+Read pipeline-state.json at {cwd}/pipeline-state.json for current state.
+{Phase-specific artifact instructions — see table below}
 
-### Code Review in Skill Mode
+Execute the full {phase} process. Update pipeline-state.json when complete —
+it MUST validate against ../pipeline-state.schema.json.
+```
 
-Skill mode runs code review as **a single pass** across all 18 areas, not in
-parallel. The parallel-review optimization only works with agent invocation.
-Follow the steps in [`code-review/SKILL.md`](./code-review/SKILL.md) and write
-`review.md` + `fix-plan.md` directly.
+**Per-phase prompt additions:**
 
-### Handoff & Continuation
+| Phase                  | Include in the prompt                                                                                                                        |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| Brainstorm             | "This is a new project. The user wants to build: {user request}"                                                                             |
+| Investigation          | "The user wants to fix/debug: {user description}"                                                                                            |
+| Planning               | "Read spec.md at {cwd}/spec.md and the design doc listed in pipeline-state.json."                                                            |
+| Implementation         | "Read plan.md at {cwd}/plan.md. Mode: {fresh \| resume \| fix \| test-fix}. {If fix: Read fix-plan.md} {If test-fix: Read fix-test-plan.md}" |
+| Code Review            | "Review all source code. Read spec.md, plan.md for compliance checking."                                                                     |
+| Code Review (parallel) | See "Parallel Code Review" below                                                                                                             |
+| Testing                | "Read spec.md, plan.md, review.md for test derivation. Build on existing TDD tests."                                                         |
+| Documentation          | "Generate docs from actual code. Read spec.md, plan.md, review.md, test-report.md. Mode: {full \| update}."                                  |
 
-Follow the ordered sequence `[brainstorm | investigation, planning,
-implementation, code-review, testing, documentation]`, walking forward to the
-next phase in `selected_phases` whose status is `pending`.
+### 4. Parallel Code Review
+
+For the code-review phase, invoke **3 `code-review` agents simultaneously**:
+
+```
+Agent 1 — Security Focus: Areas 2, 12, 15, 16, 17
+  → write to review-security.md
+
+Agent 2 — Quality Focus: Areas 1, 3, 4, 5, 6, 7, 8
+  → write to review-quality.md
+
+Agent 3 — Compliance Focus: Areas 9, 10, 11, 13, 14, 18
+  → write to review-compliance.md
+```
+
+Send all three Task calls in a single message so they run concurrently. Each focus
+agent writes only its focus file and skips its user-validation gate and state update
+(see [`../agents/code-review.md`](../agents/code-review.md) — Step 10 note).
+
+When all three return, **invoke one more `code-review` agent in consolidation mode** —
+do NOT merge, validate, or update state yourself. Pass it the three focus-file paths
+and instruct it to:
+
+1. Read the three focus files and deduplicate findings by `file:line` (highest
+   severity + max confidence when reported twice).
+2. Write the merged `review.md` and `fix-plan.md` and compute the overall verdict.
+3. **Run the user-validation gate** (its Step 9) on the consolidated review, then
+   update `pipeline-state.json` (its Step 10) and delete the three focus files.
+
+This keeps all user-facing validation and the verdict inside the agent, not the
+orchestrator. You only fan out, then verify the artifacts exist (section 5).
+
+**Fallback:** If parallel invocation fails, run one `code-review` agent for a
+comprehensive full review (it runs its own validation gate).
+
+### 5. Result Verification
+
+Each agent validates its own output **with the user** before it marks its phase
+`completed` — that content-level "is this right?" gate lives in the agent, not here.
+Your job after an agent returns is only structural verification and routing:
+
+1. Read `pipeline-state.json` — confirm the agent updated its phase.
+2. Check each file listed in `outputs` exists on disk and is non-empty.
+3. Validate the updated state against the schema.
+4. If a phase is marked `completed`, trust that the agent already got user approval —
+   do NOT re-open the artifact for content validation. Present a brief status line and
+   the next-phase **routing** suggestion (which phase to run next), then wait.
+5. If not OK (missing/invalid artifact, or `completed` without the agent's approval
+   step) → ask the user whether to re-invoke the agent or roll back.
+
+### 6. Handoff & Continuation
+
+The ordered sequence is `[brainstorm | investigation, planning, implementation,
+code-review, testing, documentation]`. From the current phase, walk the sequence
+and invoke the next phase in `selected_phases` whose status is `pending`.
 
 **Fix-loop exception (always overrides `selected_phases`):**
 
-- `code-review.status === "blocked"` → run `implementation` in **fix mode**
-  (read `fix-plan.md`, apply fixes), then re-run code review on the diff.
-- `testing.status === "blocked"` → run `implementation` in **test-fix mode**
-  (read `fix-test-plan.md`), then re-run testing.
+- `code-review.status === "blocked"` → invoke `implementation` in **fix mode**,
+  then re-run code review on the diff.
+- `testing.status === "blocked"` → invoke `implementation` in **test-fix mode**,
+  then re-run testing.
 
-### Prerequisite Validation
+Present the next step as a suggestion + AskUserQuestion — never invoke
+automatically (unless the user explicitly said "run the whole pipeline without
+asking").
 
-| Phase | Required files | Required prior status | If missing |
-|-------|---------------|----------------------|------------|
-| Planning | `spec.md` | brainstorm OR investigation: completed | Offer to run brainstorm/investigation |
-| Implementation | `plan.md` | planning: completed | Offer to run planning |
-| Implementation (fix) | `fix-plan.md` | code-review: blocked | Offer to re-review |
-| Implementation (test-fix) | `fix-test-plan.md` | testing: blocked | Offer to re-run testing |
-| Code Review | source files | implementation: completed OR standalone | Run standalone if code exists |
-| Testing | source files | code-review: completed OR standalone | Run standalone if code exists |
-| Documentation | source files | testing: completed OR standalone | Run standalone if code exists |
+### 7. Prerequisite Validation
 
-When an optional input is missing, announce reduced scope (e.g., "No `spec.md` —
-code review will skip Area 10 — spec compliance").
+Before invoking any agent, verify inputs exist:
 
-### Intent Detection
+| Phase                     | Required files     | Required prior status                   | If missing                            |
+|---------------------------|--------------------|-----------------------------------------|---------------------------------------|
+| Planning                  | `spec.md`          | brainstorm OR investigation: completed  | Offer to run brainstorm/investigation |
+| Implementation            | `plan.md`          | planning: completed                     | Offer to run planning                 |
+| Implementation (fix)      | `fix-plan.md`      | code-review: blocked                    | Offer to re-review                    |
+| Implementation (test-fix) | `fix-test-plan.md` | testing: blocked                        | Offer to re-run testing               |
+| Code Review               | source files       | implementation: completed OR standalone | Run standalone if code exists         |
+| Testing                   | source files       | code-review: completed OR standalone    | Run standalone if code exists         |
+| Documentation             | source files       | testing: completed OR standalone        | Run standalone if code exists         |
 
-- **Rule 0** — phase selection from natural language.
-- **Rule 1** — existing `pipeline-state.json` wins; offer to resume.
-- **Rule 2** — "build / create / new feature" → `brainstorm`.
-- **Rule 3** — "fix / bug / debug / refactor / slow / tech debt" → `investigation`.
-- **Rule 4** — explicit phase name → that phase.
-- **Rule 5** — artifacts already exist → skip to the appropriate phase.
+**Graceful degradation:** When optional inputs are missing, invoke the agent with
+a note that certain areas will be skipped (e.g., code review without `spec.md`
+skips Area 10 — spec compliance).
 
-### Pipeline Health Check (read-only)
+### 8. Intent Detection (entry routing)
 
-On "pipeline status" / "check health":
+**Rule 0** — phase selection from natural language (see above).
+**Rule 1** — existing `pipeline-state.json` always wins; offer to resume.
+**Rule 2** — "build / create / new feature" → `brainstorm`.
+**Rule 3** — "fix / bug / debug / refactor / slow / tech debt" → `investigation`.
+**Rule 4** — explicit phase name → that phase.
+**Rule 5** — artifacts already exist → skip to the appropriate phase.
+
+### 9. Pipeline Health Check
+
+On "pipeline status" / "check health" / "what's the state?":
 
 1. Read `pipeline-state.json`.
-2. Validate against the schema.
+2. Validate against the schema — report any violations.
 3. Verify each `outputs` file exists and is non-empty.
 4. Cross-check: blocked phases must have a fix plan on disk.
-5. Report status + suggest the next step.
+5. Produce a compact status table + suggested next step.
+
+This is read-only — do not invoke any agent from a health check.
 
 ---
 
-## Handling User Requests
-
-| User says | Skill-mode action |
-|---|---|
-| "Build me a REST API for..." | Read `brainstorm/SKILL.md`, follow it |
-| "Fix this bug" / "Debug this" | Read `investigation/SKILL.md`, follow it |
-| "Refactor this" / "Performance issue" | Read `investigation/SKILL.md`, follow it |
-| "I have a spec, let's plan" | Read `planning/SKILL.md`, follow it |
-| "Start coding" (with plan.md) | Read `implementation/SKILL.md`, follow it |
-| "Review this code" | Read `code-review/SKILL.md`, follow it |
-| "Write tests" | Read `testing/SKILL.md`, follow it |
-| "Generate docs" | Read `documentation/SKILL.md`, follow it |
-| "Continue" / "Next step" | Read `pipeline-state.json`, go to next skill |
-| "What's the status?" | Pipeline health check |
-| "Start over" | Reset `pipeline-state.json`, Phase 1 |
-
 ## Important Rules
 
-1. **Try the agent path first.** Hand off to `yk-agent-orchestrator` whenever
-   agents are available — you get parallel review and isolation for free.
-2. **In skill mode, read the phase SKILL.md every time.** Do not rely on memory.
-3. **Validate `pipeline-state.json` against the schema before every write.**
-4. **Suggest next phase, then wait for confirmation.** Never autopilot.
-5. **Respect fix loops.** `blocked` verdicts always route back to implementation.
-6. **Respect `selected_phases`.** Skip phases not in the list — except for fix
-   loops, which always activate.
-7. **Suggest new sessions after heavy phases** to keep context usable.
+1. **Invoke agents; never do phase work yourself.** If you find yourself writing
+   `spec.md` or editing source, stop — you're impersonating an agent.
+2. **Pass full context in agent prompts.** They do not see the conversation.
+3. **Always validate state against the schema before writing.**
+4. **Agents own content validation; you own routing.** Each phase agent validates and
+   clarifies its artifact with the user and gets approval before completing. Do not
+   re-validate artifact content or ask the user to approve a spec/plan/review yourself
+   — only suggest which phase to run next and wait for the go-ahead.
+5. **Suggest, don't autopilot.** Each phase transition asks the user first.
+6. **Parallel code review is the default.** Fall back to single-agent review if
+    a parallel invocation is unsupported.
+7. **Respect fix loops.** A `blocked` verdict always routes back to
+   implementation, regardless of `selected_phases`.
+8. **Require agents.** If the Task tool or the phase agents are unavailable, stop
+   and report the limitation — this pipeline does not run inline.
 
-## Upgrade Path
+## Handling User Requests
 
-When agents later become available (user installs the plugin, or enables the
-Agent tool), say:
-
-> "Agents are now available. I can switch to the agent-orchestrator for
-> isolation + parallel review. Switch?"
-
-On confirmation, update `orchestration_mode` to `"agents"` and hand off to
-`yk-agent-orchestrator`. All existing artifacts (`spec.md`, `plan.md`, etc.)
-carry forward unchanged.
+| User says                             | Action                                            |
+|---------------------------------------|---------------------------------------------------|
+| "Build me a REST API for..."          | Invoke the `brainstorm` agent                     |
+| "Fix this bug" / "Debug this"         | Invoke the `investigation` agent                  |
+| "Refactor this" / "Performance issue" | Invoke the `investigation` agent                  |
+| "I have a spec, let's plan"           | Invoke the `planning` agent                       |
+| "Start coding" (with plan.md)         | Invoke the `implementation` agent                 |
+| "Review this code"                    | Run parallel code review (3 `code-review` agents) |
+| "Write tests"                         | Invoke the `testing` agent                        |
+| "Generate docs"                       | Invoke the `documentation` agent                  |
+| "Continue" / "Next step"              | Read `pipeline-state.json`, invoke the next phase |
+| "What's the status?"                  | Pipeline health check                             |
+| "Start over"                          | Reset `pipeline-state.json`, Phase 1              |

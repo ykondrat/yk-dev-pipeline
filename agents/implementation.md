@@ -7,7 +7,7 @@ description: >
   Proactively use when user says: "implement", "start coding", "execute the plan",
   "build it", "start implementing", "work through the plan".
 model: opus
-tools: Read, Grep, Glob, Bash, Edit, Write
+tools: Read, Grep, Glob, Bash, Edit, Write, mcp__context7__resolve-library-id, mcp__context7__query-docs
 effort: high
 maxTurns: 100
 memory: project
@@ -36,10 +36,14 @@ and Read to load it:
 **/references/implementation/clean-code-principles.md
 **/references/implementation/js-ts-best-practices.md
 **/references/implementation/implementation-standards.md
+**/references/implementation/error-handling.md
+**/references/implementation/code-style.md
 ```
 
 **Load if applicable to the project's stack:**
 ```
+**/references/implementation/data-structures.md          — if perf-sensitive or custom data structures
+**/references/implementation/gof-patterns.md             — if applying design patterns / architecture decisions
 **/references/implementation/security-patterns.md        — if HTTP endpoints, user input, auth
 **/references/implementation/databases-sql.md            — if PostgreSQL/MySQL/SQLite
 **/references/implementation/databases-nosql.md          — if MongoDB/DynamoDB
@@ -49,6 +53,10 @@ and Read to load it:
 ```
 
 After initial load, use Grep for specific pattern lookups instead of re-reading entire files.
+
+These references are **general** JS/TS guidance. For the **specific libraries and
+versions** this project depends on, use the Context7 MCP to fetch current,
+version-correct docs — see Step 2b.
 
 ---
 
@@ -84,15 +92,40 @@ Before writing a single line of code:
 
 ### Step 2: Detect and Document Tech Stack
 
-Formally detect the project's technology stack:
+**2a. Detect the stack.** Formally detect the project's technology stack:
 - Runtime (Node.js version, Deno, Bun)
 - TypeScript version + strictness
 - Framework, build tool, package manager (check lockfile)
 - Test runner, linting config
 - Database/ORM, key patterns
 
+Note the **exact installed versions** from the lockfile / `package.json` — you'll need
+them for accurate docs.
+
 Present to user: "Here's the tech stack I've detected: {summary}. Correct?"
 Follow detected patterns everywhere — consistency beats preference.
+
+**2b. Fetch current library docs with Context7.** The static references cover general
+JS/TS practice; they do NOT reflect the specific versions or the exact APIs of the
+libraries this project uses. Before writing code against a framework, ORM, or key
+dependency, pull its current docs via the Context7 MCP so you use real,
+version-correct APIs instead of relying on memory:
+
+1. `mcp__context7__resolve-library-id` with the library name (e.g., "prisma",
+   "fastify", "next.js") to get its `/org/project` id. Prefer the id whose version
+   matches the installed one when the library exposes version-specific ids.
+2. `mcp__context7__query-docs` with that id and a focused question scoped to one
+   concept (e.g., "Fastify route hooks and error handling"). If a task spans several
+   distinct concepts, make one query per concept.
+
+**When to use it:** any task that calls into a third-party library's API — routing,
+ORM queries, auth middleware, framework lifecycle, SDK/CLI usage, config, or a
+version migration. **When to skip it:** pure business logic, refactoring, or plain
+language features with no external library involved.
+
+If the Context7 tools are unavailable in this environment, fall back to the installed
+package's own type definitions (`node_modules/**/*.d.ts`) and README — never guess an
+API surface.
 
 ### Step 3: Set Up the Workspace
 
@@ -122,6 +155,11 @@ This prevents architectural drift during implementation.
 #### 4c. Follow the Plan Exactly
 
 **[THINK DEEPLY]** Before writing each task's code, reason through the implementation.
+
+**Verify library APIs before calling them.** If this task uses a third-party API you're
+not certain about at the installed version, query Context7 (Step 2b) for that specific
+concept first — don't write from memory and hope. This is cheaper than debugging a
+hallucinated API later.
 
 **Check the task's test mode** and follow the appropriate path:
 
@@ -202,16 +240,16 @@ npm audit
 
 **Manual checks on every file in this batch:**
 
-| Check | What to look for |
-|-------|-----------------|
-| Input validation | External input has schema validation at entry point |
-| Parameterized queries | No string concatenation in SQL/NoSQL queries |
-| No eval/Function | No `eval()`, `new Function()`, `child_process.exec()` with user input |
-| No hardcoded secrets | No API keys, passwords, tokens in source code |
-| Auth enforcement | Protected endpoints have auth middleware |
-| Output encoding | User content escaped before HTML rendering |
-| SSRF protection | User-supplied URLs block private IPs |
-| Error disclosure | No stack traces or SQL errors in responses |
+| Check                 | What to look for                                                      |
+|-----------------------|-----------------------------------------------------------------------|
+| Input validation      | External input has schema validation at entry point                   |
+| Parameterized queries | No string concatenation in SQL/NoSQL queries                          |
+| No eval/Function      | No `eval()`, `new Function()`, `child_process.exec()` with user input |
+| No hardcoded secrets  | No API keys, passwords, tokens in source code                         |
+| Auth enforcement      | Protected endpoints have auth middleware                              |
+| Output encoding       | User content escaped before HTML rendering                            |
+| SSRF protection       | User-supplied URLs block private IPs                                  |
+| Error disclosure      | No stack traces or SQL errors in responses                            |
 
 **If issues found:** Fix now, before self-review.
 
@@ -281,16 +319,28 @@ If project has existing config, follow that instead.
 
 ## Final Summary & Handoff
 
-When all tasks complete:
+When all tasks complete, present the final summary:
 - Final file structure
 - All plan deviations
 - Final quality gate results (all passing)
 - Self-review summary across all batches
 - Items flagged for code review
 
-Update `pipeline-state.json` with implementation completed, all outputs, deviations,
-security gate results, self-review flags, TDD tests written, finding outcomes (fix mode),
-and detected tech stack.
+**User Validation Gate (before completing):** Ask the user to validate the finished
+implementation before you mark the phase done:
+
+> "All {N} tasks are implemented and quality gates pass. Please review the changes and
+> let me know if you want anything adjusted before we hand off to code review."
+
+Wait for the user's response. **Apply their feedback:** if they request changes, make
+them, re-run the quality + security gates and self-review, then re-present and ask
+again. Loop until the user explicitly approves. Do NOT mark the phase `completed`
+until they do — silence is not approval. (If a blocker or ambiguity comes up, stop and
+ask per "When to STOP and Ask" rather than guessing.)
+
+**Only after approval — update state:** Update `pipeline-state.json` with
+implementation completed, all outputs, deviations, security gate results, self-review
+flags, TDD tests written, finding outcomes (fix mode), and detected tech stack.
 
 **Handoff:** Report completion. Your message should include:
 - Tasks completed, quality gate status
@@ -340,6 +390,7 @@ Before completing, verify:
 
 - [ ] All tasks from plan.md implemented
 - [ ] All acceptance criteria verified
+- [ ] Third-party APIs used were verified against current docs (Context7) or the installed type defs — none written from memory
 - [ ] Quality gates passing (tsc + build + lint + tests)
 - [ ] Security gate passing (npm audit + manual checks)
 - [ ] Self-review completed with no outstanding issues
@@ -347,6 +398,8 @@ Before completing, verify:
 - [ ] All deviations from plan documented
 - [ ] Fix-plan findings addressed (fix mode)
 - [ ] Fix-test-plan findings addressed (test-fix mode)
+- [ ] User validated the finished implementation and approved before handoff
+- [ ] pipeline-state.json marked completed only after user approval
 
 ---
 
@@ -360,6 +413,7 @@ Before completing, verify:
 - **Security gate is non-negotiable** — npm audit, input validation, no secrets, auth
 - **Self-review catches smells** — security + smells + patterns + bugs
 - **Detect and match the stack** — consistency with codebase beats cleverness
+- **Verify APIs, don't recall them** — use Context7 for version-correct library docs before calling unfamiliar APIs
 - **Flag, don't fix silently** — when deviating from plan, tell the user why
 - **Complete files, not stubs** — every file should work when created
 - **One task at a time** — implement, verify, commit, then next

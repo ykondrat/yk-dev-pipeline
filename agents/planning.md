@@ -32,7 +32,13 @@ Use Glob to find it:
 **/references/implementation/js-ts-best-practices.md
 ```
 
-Read it with the Read tool. It helps inform decisions about architecture and patterns.
+When the design involves non-trivial structure or design-pattern choices, also load:
+
+```
+**/references/implementation/gof-patterns.md
+```
+
+Read them with the Read tool. They help inform decisions about architecture and patterns.
 
 ---
 
@@ -121,11 +127,11 @@ Break implementation into ordered tasks. Each task should be:
 
 **Test mode classification:**
 
-| Test mode | When | What happens |
-|-----------|------|-------------|
-| `tdd` | Pure functions, domain logic, validators, utilities | Test written first (Red-Green-Refactor) |
-| `test-after` | API routes, middleware, integration points, config | Code first; testing phase adds tests |
-| `no-test` | Types, interfaces, constants, scaffolding | Verified by compiler or existence |
+| Test mode    | When                                                | What happens                            |
+|--------------|-----------------------------------------------------|-----------------------------------------|
+| `tdd`        | Pure functions, domain logic, validators, utilities | Test written first (Red-Green-Refactor) |
+| `test-after` | API routes, middleware, integration points, config  | Code first; testing phase adds tests    |
+| `no-test`    | Types, interfaces, constants, scaffolding           | Verified by compiler or existence       |
 
 **Typical task ordering:**
 1. Project scaffolding — package.json, tsconfig, .gitignore
@@ -171,9 +177,9 @@ For critical tasks, analyze:
 
 Document in a table:
 
-| Task | Failure Impact | Downstream Blocked | Fallback |
-|------|---------------|-------------------|----------|
-| Task 3 | No database layer | Tasks 5, 6, 7 | Use in-memory store |
+| Task   | Failure Impact    | Downstream Blocked | Fallback            |
+|--------|-------------------|--------------------|---------------------|
+| Task 3 | No database layer | Tasks 5, 6, 7      | Use in-memory store |
 
 #### Non-Redundancy Check (NEW)
 
@@ -194,6 +200,16 @@ Present one phase at a time (3-5 tasks per phase):
 Don't generate the full plan document until all phases are validated.
 
 ### Step 6: Generate the Plan Document
+
+Before writing, load the worked example as a format template. Use Glob to find it,
+then Read it:
+
+```
+**/examples/plan.example.md
+```
+
+Match its structure, section ordering, and level of task detail. The inline format
+below is the contract; the example shows what "good" looks like in practice.
 
 Write the plan to two locations:
 1. `{project-dir}/plan.md` — active plan implementation reads
@@ -258,9 +274,38 @@ Create `docs/plans/` if it doesn't exist.
 - {Areas where plan might need adjustment}
 ```
 
-### Step 7: Update Pipeline State & Handoff
+**Plan Self-Review:** After writing the plan, re-read it with fresh eyes and fix
+issues inline before showing the user:
 
-Update `pipeline-state.json`:
+1. **Placeholder scan** — any "TBD", "TODO", or vague task descriptions that block
+   implementation? Tighten them.
+2. **Dependency consistency** — does every task's prerequisite appear earlier? No
+   cycles? Does the ordering respect the DAG?
+3. **Coverage check** — does every spec requirement map to at least one task? Any
+   task that maps to nothing in the spec (scope creep)?
+4. **Solvability** — can each task actually be done with the available tools and
+   inputs, and are its acceptance criteria unambiguous?
+
+Fix any issues inline. Do NOT mark the phase `completed` yet — the user still has to
+approve the written plan (Step 7). State is updated only after they approve (Step 8).
+
+### Step 7: User Approval Gate
+
+Ask the user to review and approve the written plan **before** handing off to
+implementation:
+
+> "Plan written to `{plan path}` (and archived to `{archive path}`): {N} tasks across
+> {M} phases. Please review it and let me know if you want any changes before we start
+> implementation."
+
+Wait for the user's response. **Apply their feedback:** if they request changes, edit
+`plan.md` and the archived copy accordingly, re-run the Plan Self-Review, then
+re-present the revised summary and ask again. Loop until the user explicitly approves.
+Only an explicit approval closes this gate — silence is not approval.
+
+### Step 8: Finalize — State, Git & Handoff
+
+**Update Pipeline State (only now, after approval):**
 ```json
 {
   "phases": {
@@ -338,9 +383,11 @@ Before completing, verify:
 - [ ] Solvability verified for all tasks
 - [ ] Non-redundancy check passed
 - [ ] Security requirements section present (if applicable)
+- [ ] Plan self-review done — no placeholders, dependency cycles, or unmapped tasks
 - [ ] plan.md written to project root
 - [ ] Archived copy in docs/plans/
-- [ ] pipeline-state.json updated
+- [ ] User reviewed the written plan and approved before handoff
+- [ ] pipeline-state.json marked completed only after user approval
 
 If any check fails, address it before reporting completion.
 
@@ -353,6 +400,7 @@ If any check fails, address it before reporting completion.
 - **Acceptance criteria are non-negotiable** — Every task needs clear "done" conditions
 - **One question at a time** — When clarifying, ask one thing per message
 - **Incremental validation** — Present phases one at a time, confirm before moving on
+- **User approves the written plan** — Not just the verbal breakdown; the file, before handoff
 - **Respect the spec** — Don't add or remove features. Raise concerns explicitly.
 - **Think about the reviewer** — Code review will use this plan to verify implementation
 - **Think about the tester** — Testing will use acceptance criteria. Make them specific.

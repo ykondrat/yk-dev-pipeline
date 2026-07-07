@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="https://avatars.githubusercontent.com/u/25372917?s=400&u=cb65675c0d91605c69be4e24dd2f5043b01125cc&v=4" width="120" height="120" style="border-radius: 50%;" alt="Yevhen Kondratyev" />
-</p>
-
 # 🏗️ Dev Pipeline for Claude — v3.1 (Agent-First + Slash Commands + Schema)
 
 A comprehensive 6-phase development pipeline that turns Claude into a senior engineering team. From idea to production-ready, tested, documented code — using **independent agents** with isolated context, scoped tools, and per-phase model selection.
@@ -18,11 +14,11 @@ A collection of **Claude Code agents, skills, and slash commands** (structured m
 
 ## What's New in v3.1
 
-- **Two orchestrator skills** — `yk-dev-pipeline` (main router, auto-detects agents) + `yk-agent-orchestrator` (agent-first, explicit v3.0 flow)
+- **One orchestrator skill** — `dev-pipeline` invokes the 7 phase agents via the Task tool and coordinates parallel code review
 - **Five slash commands** — `/pipeline-start`, `/pipeline-continue`, `/pipeline-status`, `/pipeline-review`, `/pipeline-reset`
 - **Canonical JSON Schema** — `pipeline-state.schema.json` validates every state update. Explicit verdict → status mapping.
 - **Operational guardrails** — Every agent has a git-safety + resume-safety section (no unauthorized commits, no clobbering artifacts, idempotent re-runs)
-- **Deduplicated references** — Reference library lives in one place (`references/` at repo root); phase skills and agents both load from the same tree
+- **Deduplicated references** — Reference library lives in one place (`references/` at repo root); the phase agents load from this tree on demand
 - **Frontmatter documentation** — `agents/FRONTMATTER.md` documents which YAML fields are authoritative vs advisory
 
 ## What v3.0 Established
@@ -33,7 +29,6 @@ A collection of **Claude Code agents, skills, and slash commands** (structured m
 - **Parallel code review** — 3 agents review simultaneously (security, quality, compliance)
 - **Self-verification gates** — Every agent validates its output before completing
 - **Research-backed improvements** — Mutation testing, property-based tests, hypothesis-evidence matrix, ADR automation
-- **Backward compatible** — Phase skills kept for Claude.ai Projects uploads and skill-only installs
 
 ## Features
 
@@ -64,8 +59,8 @@ A collection of **Claude Code agents, skills, and slash commands** (structured m
 #### Plugin Marketplace
 
 ```bash
-/plugin marketplace add git@github.com:ykondrat/ai-tools.git
-/plugin install ai-tools@ai-tools
+/plugin marketplace add https://github.com/ykondrat/yk-dev-pipeline.git
+/plugin install dev-pipeline@dev-pipeline
 ```
 
 After installation, restart Claude Code to apply changes.
@@ -77,41 +72,14 @@ After installation, restart Claude Code to apply changes.
 
 **Uninstall:**
 ```bash
-/plugin uninstall ai-tools
+/plugin uninstall dev-pipeline
 ```
 
-### Claude.ai Projects
-
-1. Go to [claude.ai](https://claude.ai) → **Projects** → **Create Project**
-2. Click **Add Knowledge** → upload the `skills/` folder contents
-3. Add this to **Project Instructions**:
-
-```
-You have access to the YK Dev Pipeline skills in your project knowledge.
-
-Available skills:
-- yk-dev-pipeline (main entry — start here for all requests)
-- yk-agent-orchestrator (agent-first orchestrator — only usable if Task tool is available)
-- yk-brainstorm (Phase 1a: Requirements for new features)
-- yk-investigation (Phase 1b: Bug fixes, refactoring, performance)
-- yk-planning (Phase 2: Task breakdown)
-- yk-implementation (Phase 3: Code writing)
-- yk-code-review (Phase 4: Review)
-- yk-testing (Phase 5: Tests)
-- yk-documentation (Phase 6: Docs)
-
-When I request development work, start at skills/SKILL.md. It auto-detects
-whether agents are available and routes accordingly. Always read reference
-files when the skill instructs you to (look under references/ — the shared
-library at the repo root).
-```
-
-### Claude.ai Chat (One-time Use)
-
-1. Download this repository as ZIP
-2. Start a new conversation at [claude.ai](https://claude.ai)
-3. Drag the ZIP into the chat
-4. Say: **"Read skills/SKILL.md and help me build [your project]"**
+> **Claude Code only.** The pipeline is agent-first: the `dev-pipeline`
+> orchestrator invokes the 7 phase agents via the Task tool. Environments without
+> the Task tool (Claude.ai Projects uploads, plain claude.ai chat) cannot run the
+> agents, so install the plugin in Claude Code (CLI, desktop, or IDE extension) to
+> use the pipeline.
 
 ## Quick Start
 
@@ -148,37 +116,37 @@ After installation, just say: **"Build me a REST API for a task management app"*
                      └────────────────┘
 ```
 
-Each phase:
+Each phase agent:
 - Reads the previous phase's output
-- Follows its SKILL.md instructions
+- Follows its `agents/*.md` instructions
 - Produces artifacts for the next phase
 - Updates `pipeline-state.json` for tracking
 
-## Skills Reference
+## Phase Agents Reference
 
-| Phase | Skill | What It Does | Output |
-|-------|-------|-------------|--------|
-| 1a | [Brainstorm](skills/brainstorm/SKILL.md) | Requirements gathering, approach exploration | `spec.md`, design doc |
-| 1b | [Investigation](skills/investigation/SKILL.md) | Debugging, root cause analysis, refactoring assessment | `spec.md`, investigation report |
-| 2 | [Planning](skills/planning/SKILL.md) | Task breakdown, dependency graph | `plan.md`, `docs/plans/*-plan.md` |
-| 3 | [Implementation](skills/implementation/SKILL.md) | Code writing with quality gates | Working code |
-| 4 | [Code Review](skills/code-review/SKILL.md) | 18-area strict review | `review.md`, `fix-plan.md` |
-| 5 | [Testing](skills/testing/SKILL.md) | Comprehensive test generation | Tests, `test-report.md`, `fix-test-plan.md` (if blocked) |
-| 6 | [Documentation](skills/documentation/SKILL.md) | Full project documentation | README, API docs, etc. |
+| Phase  | Agent                                      | What It Does                                           | Output                                                   |
+|--------|--------------------------------------------|--------------------------------------------------------|----------------------------------------------------------|
+| 1a     | [Brainstorm](agents/brainstorm.md)         | Requirements gathering, approach exploration           | `spec.md`, design doc                                    |
+| 1b     | [Investigation](agents/investigation.md)   | Debugging, root cause analysis, refactoring assessment | `spec.md`, investigation report                          |
+| 2      | [Planning](agents/planning.md)             | Task breakdown, dependency graph                       | `plan.md`, `docs/plans/*-plan.md`                        |
+| 3      | [Implementation](agents/implementation.md) | Code writing with quality gates                        | Working code                                             |
+| 4      | [Code Review](agents/code-review.md)       | 18-area strict review                                  | `review.md`, `fix-plan.md`                               |
+| 5      | [Testing](agents/testing.md)               | Comprehensive test generation                          | Tests, `test-report.md`, `fix-test-plan.md` (if blocked) |
+| 6      | [Documentation](agents/documentation.md)   | Full project documentation                             | README, API docs, etc.                                   |
 
-> **Routing note:** The Router handles all general requests and routes to the correct phase. Phases 1a-3 only trigger on explicit phase-name mentions; Phases 4-6 also work standalone.
+> **Routing note:** The `dev-pipeline` orchestrator handles all general requests and routes to the correct phase agent. Phases 1a-3 only trigger on explicit phase-name mentions; Phases 4-6 also work standalone.
 
 ## Slash Commands
 
 Installing the plugin registers five `/pipeline-*` commands for explicit pipeline control:
 
-| Command | What it does |
-|---------|--------------|
-| `/pipeline-start <description>` | Kick off a fresh pipeline run with phase selection |
-| `/pipeline-continue [note]` | Resume from `pipeline-state.json` — auto-picks next phase or fix loop |
-| `/pipeline-status` | Read-only snapshot of phase progress, findings, blockers |
-| `/pipeline-review [full \| security \| quality \| compliance \| parallel \| diff]` | Trigger code review standalone |
-| `/pipeline-reset [confirm]` | Archive current artifacts so a fresh run can start |
+| Command                                                                            | What it does                                                          |
+|------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
+| `/pipeline-start <description>`                                                    | Kick off a fresh pipeline run with phase selection                    |
+| `/pipeline-continue [note]`                                                        | Resume from `pipeline-state.json` — auto-picks next phase or fix loop |
+| `/pipeline-status`                                                                 | Read-only snapshot of phase progress, findings, blockers              |
+| `/pipeline-review [full \| security \| quality \| compliance \| parallel \| diff]` | Trigger code review standalone                                        |
+| `/pipeline-reset [confirm]`                                                        | Archive current artifacts so a fresh run can start                    |
 
 ## State Schema
 
@@ -222,11 +190,11 @@ Claude: [Documentation] README, API docs, architecture, deployment guide
 ## Repository Structure
 
 ```
-ai-tools/
+dev-pipeline/
 ├── .claude-plugin/
 │   ├── marketplace.json                 ← Marketplace catalog (source: ".")
 │   └── plugin.json                      ← Plugin manifest
-├── agents/                              ← v3.0 phase agents (isolated context)
+├── agents/                              ← phase agents (isolated context)
 │   ├── brainstorm.md
 │   ├── investigation.md
 │   ├── planning.md
@@ -235,17 +203,8 @@ ai-tools/
 │   ├── testing.md
 │   ├── documentation.md
 │   └── FRONTMATTER.md
-├── skills/                              ← Skill-based fallbacks (v2.0) + orchestrators
-│   ├── SKILL.md                         ← yk-dev-pipeline (main router)
-│   ├── agent-orchestrator/
-│   │   └── SKILL.md                     ← yk-agent-orchestrator (v3.0)
-│   ├── brainstorm/SKILL.md              ← Phase 1a
-│   ├── investigation/SKILL.md           ← Phase 1b
-│   ├── planning/SKILL.md                ← Phase 2
-│   ├── implementation/SKILL.md          ← Phase 3
-│   ├── code-review/SKILL.md             ← Phase 4
-│   ├── testing/SKILL.md                 ← Phase 5
-│   ├── documentation/SKILL.md           ← Phase 6
+├── skills/                              ← orchestrator skill
+│   ├── SKILL.md                         ← dev-pipeline (agent orchestrator)
 │   └── package.json
 ├── commands/                            ← /pipeline-* slash commands
 │   ├── pipeline-start.md
@@ -256,7 +215,7 @@ ai-tools/
 ├── references/                          ← Shared reference library
 │   ├── brainstorm/creativity-techniques.md
 │   ├── investigation/investigation-patterns.md
-│   ├── implementation/                  ← 9 files (clean-code, js-ts, security, databases, frameworks)
+│   ├── implementation/                  ← 13 files (clean-code, js-ts, standards, error-handling, code-style, data-structures, gof-patterns, security, databases, frameworks)
 │   ├── code-review/review-checklists.md
 │   ├── testing/test-patterns.md
 │   └── documentation/doc-templates.md
@@ -283,8 +242,8 @@ ai-tools/
 These skills are designed to be forked and customized:
 
 - **Add your own conventions** — edit the style/naming sections to match your team
-- **Add/remove review areas** — edit `code-review/SKILL.md` and `references/review-checklists.md`
-- **Change coverage targets** — edit `testing/SKILL.md`
+- **Add/remove review areas** — edit `agents/code-review.md` and `references/code-review/review-checklists.md`
+- **Change coverage targets** — edit `agents/testing.md`
 - **Add frameworks** — extend with Angular, Svelte, NestJS, etc. (React, Vue, Express, Fastify, Hono, Next.js already covered)
 - **Change defaults** — swap Vitest for Jest, Prisma for Drizzle, etc.
 
@@ -315,8 +274,8 @@ Areas where contributions are welcome:
 This skill collection is structured as a **Claude Code plugin marketplace** repo. It can be installed via:
 
 ```bash
-/plugin marketplace add git@github.com:ykondrat/ai-tools.git
-/plugin install ai-tools@ai-tools
+/plugin marketplace add git@github.com:ykondrat/dev-pipeline.git
+/plugin install dev-pipeline@dev-pipeline
 ```
 
 The `.claude-plugin/marketplace.json` at the repo root defines the marketplace catalog, and `.claude-plugin/plugin.json` (also at the root) provides the plugin manifest. The repo uses a flat single-plugin layout — `source: "."` in the marketplace points at the repo root itself. Agents, skills, and commands are auto-discovered from `agents/`, `skills/`, and `commands/` at the root.

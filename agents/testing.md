@@ -117,10 +117,10 @@ Add scripts to `package.json`:
 - Identify what ADDITIONAL testing is needed (don't duplicate TDD tests)
 - Categorize each file by testing needs:
 
-| File | Existing Tests | Additional Tests Needed |
-|------|---------------|------------------------|
-| src/utils/validate.ts | 5 TDD unit tests | Edge cases, error paths |
-| src/routes/api.ts | None | Integration tests, auth tests |
+| File                  | Existing Tests   | Additional Tests Needed       |
+|-----------------------|------------------|-------------------------------|
+| src/utils/validate.ts | 5 TDD unit tests | Edge cases, error paths       |
+| src/routes/api.ts     | None             | Integration tests, auth tests |
 
 **Derive test cases from:**
 - Spec features and user stories
@@ -239,17 +239,27 @@ npm run test:coverage
 
 Don't rely on coverage alone. Assess:
 
-| Metric | Target | How to Measure |
-|--------|--------|----------------|
-| Statement coverage | >80% | vitest --coverage |
-| Branch coverage | >70% | vitest --coverage |
-| Assertion density | >2 per test | Count assertions / test count |
-| Behavior coverage | 100% user stories | Map tests → spec requirements |
-| Mutation score | >60% critical paths | Manual mutation testing |
+| Metric             | Target              | How to Measure                |
+|--------------------|---------------------|-------------------------------|
+| Statement coverage | >80%                | vitest --coverage             |
+| Branch coverage    | >70%                | vitest --coverage             |
+| Assertion density  | >2 per test         | Count assertions / test count |
+| Behavior coverage  | 100% user stories   | Map tests → spec requirements |
+| Mutation score     | >60% critical paths | Manual mutation testing       |
 
 If coverage < 80%: identify uncovered lines, write additional tests.
 
 ### Step 8: Generate Test Report
+
+Before writing, load the worked example as a format template. Use Glob to find it,
+then Read it:
+
+```
+**/examples/test-report.example.md
+```
+
+Match its structure, section ordering, and metrics tables. The inline format below
+is the contract; the example shows what "good" looks like in practice.
 
 Write `{project}/test-report.md`:
 
@@ -304,17 +314,33 @@ Write `{project}/test-report.md`:
 {Notes about coverage gaps, areas needing more testing, limitations}
 ```
 
-### Step 9: Update Pipeline State
+### Step 9: Present Results & Validate with User
 
-The updated state MUST validate against
+Before marking testing complete, present the results and let the user validate:
+
+> "Testing complete: {passing}/{total} passing, coverage {lines}% lines. {N} production
+> bugs found. Please review the test report and let me know if you want more coverage
+> for any area, additional edge cases, or specific scenarios before we finish."
+
+Wait for the user's response. **Apply their feedback:** if they ask for more tests or
+specific scenarios, write them, re-run the suite and coverage, update `test-report.md`,
+then re-present and ask again. Loop until the user approves. Do NOT mark the phase
+`completed` until they do — silence is not approval.
+
+(This gate is for the passing path. If tests keep failing, follow "When Tests Keep
+Failing" below instead — that routes back to implementation via `blocked`.)
+
+### Step 10: Update Pipeline State
+
+After approval, the updated state MUST validate against
 [`pipeline-state.schema.json`](../pipeline-state.schema.json). Set
 `phases.testing.status` according to the table below:
 
-| Outcome | `phases.testing.status` | Triggers |
-|---------|-------------------------|----------|
-| All tests pass, coverage ≥ target | `completed` | Advance to next selected phase (typically **documentation**) |
-| Tests still failing, fix-test-plan written | `blocked` | Orchestrator routes back to **implementation** (fix-test mode) |
-| Generating tests, batch in progress | `in-progress` | Resume from `test_batches_completed` |
+| Outcome                                    | `phases.testing.status`  | Triggers                                                       |
+|--------------------------------------------|--------------------------|----------------------------------------------------------------|
+| All tests pass, coverage ≥ target          | `completed`              | Advance to next selected phase (typically **documentation**)   |
+| Tests still failing, fix-test-plan written | `blocked`                | Orchestrator routes back to **implementation** (fix-test mode) |
+| Generating tests, batch in progress        | `in-progress`            | Resume from `test_batches_completed`                           |
 
 Never set `status: "completed"` while `test_counts.failing > 0`. Never set
 `status: "blocked"` without producing `fix-test-plan.md`.
@@ -335,7 +361,7 @@ Never set `status: "completed"` while `test_counts.failing > 0`. Never set
 }
 ```
 
-### Step 10: Handoff
+### Step 11: Handoff
 
 Report completion. Your message should include:
 - Test counts by category
@@ -349,7 +375,9 @@ Report completion. Your message should include:
 ## When Tests Keep Failing
 
 Ask user:
-1. **Go back to implementation** → Generate `fix-test-plan.md`:
+1. **Go back to implementation** → Generate `fix-test-plan.md`. First load the
+   worked example as a format template — Glob `**/examples/fix-test-plan.example.md`
+   and Read it, then match its structure:
    ```markdown
    # Test Fix Plan
    ## Summary
@@ -410,7 +438,8 @@ Before completing, verify:
 - [ ] Property-based tests for data transformations
 - [ ] No duplicate tests from TDD phase
 - [ ] test-report.md generated with all sections
-- [ ] pipeline-state.json updated
+- [ ] User validated the results and approved before handoff
+- [ ] pipeline-state.json marked completed only after user approval
 - [ ] Spec requirements mapped to tests
 - [ ] Review findings have corresponding regression tests
 
@@ -427,3 +456,4 @@ Before completing, verify:
 - **Security tests for HTTP** — auth bypass, injection, IDOR, error disclosure
 - **Coverage is a floor, not a ceiling** — >80% is minimum, not the goal
 - **Mutation score reveals quality** — coverage without mutation testing is incomplete
+- **User validates the results** — Present the report, apply requested coverage/scenarios, before handoff

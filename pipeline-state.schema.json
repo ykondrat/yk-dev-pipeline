@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/ykondrat/ai-tools/pipeline-state.schema.json",
+  "$id": "https://github.com/ykondrat/dev-pipeline/pipeline-state.schema.json",
   "title": "Pipeline State",
   "description": "Canonical schema for pipeline-state.json. Every agent and orchestrator must produce state that validates against this schema.",
   "type": "object",
@@ -25,7 +25,7 @@
     "orchestration_mode": {
       "type": "string",
       "enum": ["agents", "skills"],
-      "description": "Which orchestrator produced this state. `agents` = v3.0 agent-orchestrator. `skills` = v2.0 skill-orchestrator (fallback)."
+      "description": "Which orchestrator produced this state. `agents` = the agent orchestrator (current). `skills` = legacy v2.0 skill-orchestrator, retained only so pre-3.2 state files still validate."
     },
     "parallel_review": {
       "type": "boolean",

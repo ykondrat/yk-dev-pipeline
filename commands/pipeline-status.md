@@ -1,10 +1,10 @@
 ---
-description: Show current ai-tools pipeline status — phase progress, findings counts, blockers, and suggested next step.
+description: Show current dev-pipeline pipeline status — phase progress, findings counts, blockers, and suggested next step.
 argument-hint: ""
 allowed-tools: Read, Glob, Grep, Bash
 ---
 
-You are producing a **status snapshot** of the current ai-tools pipeline run.
+You are producing a **status snapshot** of the current dev-pipeline pipeline run.
 
 ## What to do
 

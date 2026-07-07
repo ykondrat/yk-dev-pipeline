@@ -20,8 +20,8 @@ This guide shows you how to use the pipeline agents and skills in different envi
 
 ```bash
 # Add the marketplace, then install the plugin
-/plugin marketplace add git@github.com:ykondrat/ai-tools.git
-/plugin install ai-tools@ai-tools
+/plugin marketplace add git@github.com:ykondrat/dev-pipeline.git
+/plugin install dev-pipeline@dev-pipeline
 ```
 
 After installation, restart Claude Code to apply changes.
@@ -33,7 +33,7 @@ To verify installation:
 
 To uninstall:
 ```bash
-/plugin uninstall ai-tools
+/plugin uninstall dev-pipeline
 ```
 
 ### Invocation in Claude Code
@@ -42,12 +42,10 @@ After installation, Claude Code automatically detects the plugin skills. You can
 
 #### Skill invocation (main entry)
 ```
-@yk-dev-pipeline
+@dev-pipeline
 ```
 
-This invokes the main router, which auto-detects whether agents are available and hands off to `yk-agent-orchestrator` (v3.0 flow) or runs the pipeline in-place using the phase SKILL.md files (v2.0 flow). Individual phases run as agents in their own context windows when agents are available.
-
-If you want to force the agent flow explicitly (or bypass the router), invoke `@yk-agent-orchestrator` directly — it will stop and hand back if agents aren't available.
+This invokes the orchestrator, which invokes the 7 phase agents via the Task tool. Each phase runs as an agent in its own context window. The orchestrator requires the Task tool and the phase agents to be available; if they are not, it stops and reports the limitation rather than running phases inline.
 
 #### Pipeline slash commands
 
@@ -165,9 +163,9 @@ Type `@` in Claude Code and select from the agent list:
 
 ### Via CLI flag
 ```bash
-claude --agent ai-tools:brainstorm
-claude --agent ai-tools:code-review
-claude --agent ai-tools:testing
+claude --agent dev-pipeline:brainstorm
+claude --agent dev-pipeline:code-review
+claude --agent dev-pipeline:testing
 ```
 
 ### Parallel Code Review
@@ -178,74 +176,13 @@ The orchestrator automatically runs 3 code-review agents in parallel:
 
 Results are consolidated into a unified `review.md` with deduplicated findings.
 
-### Agent vs Skill Mode
-- **Agents (v3.0)**: Each phase runs in isolated context with scoped tools. Default in Claude Code.
-- **Skills (v2.0)**: Phases run in main conversation context. Used as fallback or in Claude.ai.
+### Isolated Agent Context
+Each phase runs as an agent in its own context window with scoped tools — no cross-phase pollution. This is the only execution mode; the orchestrator invokes agents via the Task tool.
 
----
-
-## Using in Claude.ai Projects
-
-### Setup
-
-1. Go to [claude.ai](https://claude.ai) → **Projects** → **Create Project**
-2. Click **Add Knowledge** → Upload the `skills/` folder contents
-3. Add this to **Project Instructions**:
-
-```markdown
-You have access to the YK Dev Pipeline skills in your project knowledge.
-
-Available skills:
-- yk-dev-pipeline (router - start here for all requests)
-- yk-brainstorm (Phase 1a: Requirements for new features)
-- yk-investigation (Phase 1b: Bug fixes, refactoring, performance)
-- yk-planning (Phase 2: Task breakdown)
-- yk-implementation (Phase 3: Code writing)
-- yk-code-review (Phase 4: Review)
-- yk-testing (Phase 5: Tests)
-- yk-documentation (Phase 6: Docs)
-
-When I request development work, read the appropriate SKILL.md file and follow
-its instructions. Start with skills/SKILL.md to understand the pipeline.
-
-Always read reference files when the skill instructs you to.
-```
-
-### Invocation in Claude.ai Projects
-
-#### Full Pipeline
-```
-"Build me a URL shortener with analytics"
-```
-Claude will:
-1. Read `skills/SKILL.md` (router)
-2. Start with `skills/brainstorm/SKILL.md`
-3. Progress through all 6 phases
-
-#### Jump to Specific Phase
-```
-"Review my code using the yk-code-review skill"
-"Write tests using yk-testing"
-"Generate documentation with yk-documentation"
-```
-
----
-
-## Using in Claude.ai Chat (Without Projects)
-
-### Setup
-
-1. Download this repository as ZIP
-2. Start a new conversation at [claude.ai](https://claude.ai)
-3. Drag the ZIP file into the chat
-
-### Invocation
-
-```
-"Read skills/SKILL.md and help me build a task management API"
-"Use skills/brainstorm/SKILL.md to explore requirements for user auth"
-"Apply skills/code-review/SKILL.md to review my TypeScript code"
-```
+> **Claude Code only.** The pipeline is agent-first and needs the Task tool to
+> invoke the phase agents. Environments without it (Claude.ai Projects uploads,
+> plain claude.ai chat) cannot run the agents — install the plugin in Claude Code
+> (CLI, desktop, or IDE extension) to use the pipeline.
 
 ---
 
@@ -363,7 +300,7 @@ Phase names are flexible — "impl", "cr", "docs", "bs", "inv", "3", "4" all wor
 # In Claude Code or Claude.ai
 You: "Build me a REST API for a blog with posts and comments"
 
-Claude: [Invokes yk-brainstorm]
+Claude: [Invokes the brainstorm agent]
   → Asks questions about requirements
   → Proposes approaches
   → Generates spec.md + design doc
@@ -371,14 +308,14 @@ Claude: [Invokes yk-brainstorm]
 
 You: "Yes, proceed to planning"
 
-Claude: [Invokes yk-planning]
+Claude: [Invokes the planning agent]
   → Reads spec.md and design doc
   → Breaks into 12 tasks with dependencies
   → Generates plan.md + archives to docs/plans/
 
 You: "Start implementing"
 
-Claude: [Invokes yk-implementation]
+Claude: [Invokes the implementation agent]
   → Reviews plan critically
   → Detects tech stack
   → Executes tasks in batches (3 at a time)
@@ -387,14 +324,14 @@ Claude: [Invokes yk-implementation]
 
 You: "Review the code"
 
-Claude: [Invokes yk-code-review]
+Claude: [Invokes the code-review agent]
   → Reviews across 18 areas
   → Generates review.md + fix-plan.md
   → Either approves or blocks with fixes
 
 You: "Write tests"
 
-Claude: [Invokes yk-testing]
+Claude: [Invokes the testing agent]
   → Writes unit, integration, e2e tests
   → Runs tests, fixes failures
   → If tests keep failing after 2 attempts, asks:
@@ -404,7 +341,7 @@ Claude: [Invokes yk-testing]
 
 You: "Generate docs"
 
-Claude: [Invokes yk-documentation]
+Claude: [Invokes the documentation agent]
   → Generates README, API docs, architecture
   → Creates deployment guide
   → Adds JSDoc to exports
@@ -416,7 +353,7 @@ Claude: [Invokes yk-documentation]
 # Review existing code
 You: "Review my TypeScript API code"
 
-Claude: [Invokes yk-code-review directly]
+Claude: [Invokes the code-review agent directly]
   → Reads all code
   → Reviews across 18 areas
   → Generates review.md
@@ -424,7 +361,7 @@ Claude: [Invokes yk-code-review directly]
 # Write tests for existing code
 You: "Write comprehensive tests for src/api/"
 
-Claude: [Invokes yk-testing directly]
+Claude: [Invokes the testing agent directly]
   → Detects test runner
   → Writes tests
   → Runs and fixes them
@@ -432,7 +369,7 @@ Claude: [Invokes yk-testing directly]
 # Generate docs for existing project
 You: "Generate documentation for this codebase"
 
-Claude: [Invokes yk-documentation directly]
+Claude: [Invokes the documentation agent directly]
   → Detects project type
   → Generates all docs from actual code
 ```
@@ -445,14 +382,14 @@ Claude: "Code review blocked. Found 2 critical and 5 major issues."
 
 You: "Fix them"
 
-Claude: [Re-invokes yk-implementation]
+Claude: [Re-invokes the implementation agent]
   → Reads fix-plan.md
   → Fixes issues in order
   → Re-runs quality gates
 
 You: "Re-review"
 
-Claude: [Re-invokes yk-code-review in diff mode]
+Claude: [Re-invokes the code-review agent in diff mode]
   → Reviews only changed code
   → Verifies fixes
   → Updates review.md
@@ -476,14 +413,14 @@ Claude: [Generates fix-test-plan.md]
   → Sets testing status to "blocked" in pipeline-state.json
   → Hands off to implementation phase
 
-Claude: [Re-invokes yk-implementation]
+Claude: [Re-invokes the implementation agent]
   → Reads fix-test-plan.md
   → Fixes the underlying code issues
   → Re-runs quality gates
 
 You: "Re-run tests"
 
-Claude: [Re-invokes yk-testing]
+Claude: [Re-invokes the testing agent]
   → Re-runs all tests including previously failing ones
   → Generates updated test-report.md
 
@@ -579,8 +516,8 @@ projects where phases are independent, you can request parallel execution:
 ```bash
 "Review the code AND write tests in parallel"
 → Claude spawns two agents:
-   - Agent 1: yk-code-review
-   - Agent 2: yk-testing
+   - Agent 1: code-review agent
+   - Agent 2: testing agent
 ```
 
 > **Caveat**: Only parallelize phases that don't depend on each other's output.
@@ -659,7 +596,7 @@ This file helps Claude:
 ### "Skill not found"
 - **Claude Code**:
   - Run `/plugin list` to verify installation
-  - If not listed, reinstall with `/plugin marketplace add git@github.com:ykondrat/ai-tools.git` then `/plugin install ai-tools@ai-tools`
+  - If not listed, reinstall with `/plugin marketplace add git@github.com:ykondrat/dev-pipeline.git` then `/plugin install dev-pipeline@dev-pipeline`
   - Restart Claude Code after installation
 - **Claude.ai**: Re-upload the skills folder to your project knowledge
 
@@ -712,7 +649,7 @@ Claude: Asks about:
 
 ### Example 3: Code Review for PR
 ```
-You: "Review this PR using yk-code-review"
+You: "Review this PR using the code-review agent"
 
 [Code review only]
 Claude:
@@ -750,10 +687,10 @@ npx ajv validate -s pipeline-state.schema.json -d pipeline-state.json
 
 - Read [CLAUDE.md](CLAUDE.md) for repository-specific guidance
 - Check [examples/](examples/) for example artifacts: pipeline state, plan, review, fix plans, test report
-- Review individual SKILL.md files under `skills/` and the agent files under `agents/`
+- Review the orchestrator `skills/SKILL.md` and the phase agent files under `agents/`
 - Read reference materials in `references/` (shared library, deduplicated)
 - See [`agents/FRONTMATTER.md`](agents/FRONTMATTER.md) for which YAML fields are authoritative vs advisory
 
 ---
 
-**Ready to start?** Just say: `"Let's build something with yk-dev-pipeline"` — or run `/pipeline-start` if you prefer the explicit command flow.
+**Ready to start?** Just say: `"Let's build something with dev-pipeline"` — or run `/pipeline-start` if you prefer the explicit command flow.

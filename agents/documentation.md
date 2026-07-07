@@ -77,13 +77,13 @@ Systematically catalog:
 
 ### Step 3: Detect Project Type
 
-| Type | Doc emphasis |
-|------|-------------|
-| Library | API reference, examples, TypeDoc |
-| REST API | Endpoint reference, request/response examples |
-| CLI tool | Command reference, installation, usage examples |
-| Full-stack app | Architecture, setup guide, deployment |
-| Monorepo | Package overview, dependency graph |
+| Type           | Doc emphasis                                    |
+|----------------|-------------------------------------------------|
+| Library        | API reference, examples, TypeDoc                |
+| REST API       | Endpoint reference, request/response examples   |
+| CLI tool       | Command reference, installation, usage examples |
+| Full-stack app | Architecture, setup guide, deployment           |
+| Monorepo       | Package overview, dependency graph              |
 
 ### Step 4: Generate Documentation
 
@@ -203,13 +203,13 @@ Test at minimum: install commands, build commands, test commands, start commands
 
 Inventory the public API surface:
 
-| Category | Total | Documented | Undocumented |
-|----------|-------|-----------|-------------|
-| Public exports | ? | ? | ? |
-| HTTP endpoints | ? | ? | ? |
-| Environment variables | ? | ? | ? |
-| Error types | ? | ? | ? |
-| CLI commands | ? | ? | ? |
+| Category              | Total  | Documented | Undocumented |
+|-----------------------|--------|------------|--------------|
+| Public exports        | ?      | ?          | ?            |
+| HTTP endpoints        | ?      | ?          | ?            |
+| Environment variables | ?      | ?          | ?            |
+| Error types           | ?      | ?          | ?            |
+| CLI commands          | ?      | ?          | ?            |
 
 **Target: 100% of public API documented.**
 
@@ -229,7 +229,7 @@ Write `{project}/doc-report.md`:
 
 ## Doc Coverage
 | Category | Total | Documented | Coverage |
-|----------|-------|-----------|----------|
+|----------|------- |----------- |---------- |
 | Public exports | {N} | {N} | {N}% |
 | HTTP endpoints | {N} | {N} | {N}% |
 | Environment variables | {N} | {N} | {N}% |
@@ -253,8 +253,21 @@ Write `{project}/doc-report.md`:
 | Command | Source | Status |
 ```
 
-### Step 8: Finalize and Report
+### Step 8: Validate with User, then Finalize
 
+**User Validation Gate (before completing):** Present the generated documentation and
+let the user validate it before you mark the phase done:
+
+> "Documentation complete: {list of files}, {coverage}% coverage, {N} ADRs, all
+> commands verified. Please review and let me know if anything is inaccurate, missing,
+> or should be reworded before we finish."
+
+Wait for the user's response. **Apply their feedback:** if they request corrections or
+additions, make them, re-run command verification and coverage analysis, update
+`doc-report.md`, then re-present and ask again. Loop until the user approves. Do NOT
+mark the phase `completed` until they do — silence is not approval.
+
+**After approval — finalize:**
 - Create `docs/` directory structure
 - Update `pipeline-state.json`:
 
@@ -328,7 +341,8 @@ Before completing, verify:
 - [ ] Doc coverage >90% for public API
 - [ ] doc_impacts from code review addressed
 - [ ] doc-report.md generated
-- [ ] pipeline-state.json updated with last_documented_commit
+- [ ] User validated the docs and approved before finalizing
+- [ ] pipeline-state.json marked completed only after user approval (with last_documented_commit)
 - [ ] No aspirational content ("will be implemented")
 - [ ] ADRs generated for significant decisions
 
@@ -344,3 +358,4 @@ Before completing, verify:
 - **Audience-appropriate** — Write for the reader, not the writer
 - **Incremental updates** — Only change what changed (update mode)
 - **Detect drift** — Stale docs are worse than no docs
+- **User validates the docs** — Present them, apply corrections, before finalizing

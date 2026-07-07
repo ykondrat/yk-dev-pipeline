@@ -1,10 +1,10 @@
 ---
-description: Resume the ai-tools pipeline run from pipeline-state.json — picks up the next pending phase or fix-loop.
+description: Resume the dev-pipeline pipeline run from pipeline-state.json — picks up the next pending phase or fix-loop.
 argument-hint: "[optional note to pass to the next phase]"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
 ---
 
-You are resuming an in-flight **ai-tools pipeline** run.
+You are resuming an in-flight **dev-pipeline pipeline** run.
 
 ## Optional user note
 

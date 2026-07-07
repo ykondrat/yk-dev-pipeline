@@ -1,10 +1,10 @@
 ---
-description: Reset ai-tools pipeline state — archive current pipeline-state.json and artifacts so a fresh run can start.
+description: Reset dev-pipeline pipeline state — archive current pipeline-state.json and artifacts so a fresh run can start.
 argument-hint: "[confirm]"
 allowed-tools: Read, Write, Bash, Glob
 ---
 
-You are **resetting** the ai-tools pipeline run in the working directory.
+You are **resetting** the dev-pipeline pipeline run in the working directory.
 
 ## Confirmation
 

@@ -150,11 +150,11 @@ Conduct a systematic investigation:
 
 For each hypothesis, build a structured assessment:
 
-| Hypothesis | Supporting Evidence | Contradicting Evidence | Confirmation Test |
-|------------|--------------------|-----------------------|-------------------|
-| {cause 1} | {file:line, behavior} | {evidence against} | {how to verify} |
-| {cause 2} | {file:line, behavior} | {evidence against} | {how to verify} |
-| {cause 3} | {file:line, behavior} | {evidence against} | {how to verify} |
+| Hypothesis  | Supporting Evidence   | Contradicting Evidence | Confirmation Test  |
+|-------------|-----------------------|------------------------|--------------------|
+| {cause 1}   | {file:line, behavior} | {evidence against}     | {how to verify}    |
+| {cause 2}   | {file:line, behavior} | {evidence against}     | {how to verify}    |
+| {cause 3}   | {file:line, behavior} | {evidence against}     | {how to verify}    |
 
 Pursue the hypothesis with the strongest evidence balance. Run the confirmation test
 before declaring it the root cause.
@@ -280,10 +280,42 @@ Use this template (omit irrelevant sections):
 See [full investigation report](docs/plans/YYYY-MM-DD-{topic}-investigation.md)
 ```
 
-**6c. Update Pipeline State:**
-Create or update `{project-dir}/pipeline-state.json` with investigation completed.
+**6c. Spec & Report Self-Review:**
+After writing the report and spec, re-read them with fresh eyes and fix issues inline
+before showing the user:
 
-### Step 7: Git & Handoff
+1. **Placeholder scan** — any "TBD", "TODO", or vague statements that would block the
+   fix? Resolve them or move them to Open Questions explicitly.
+2. **Evidence consistency** — does the stated root cause match the evidence in the
+   report? Do the proposed changes actually address that root cause?
+3. **Scope check** — is the fix focused, or has unrelated refactoring crept in?
+4. **Ambiguity check** — could any proposed change be interpreted two ways? Make it
+   explicit.
+
+Fix any issues inline. Do NOT mark the phase `completed` yet — the user still has to
+approve the fix strategy (Step 7). State is updated only after they approve (Step 8).
+
+### Step 7: User Approval Gate
+
+Ask the user to review and approve the written fix strategy **before** handing off to
+planning:
+
+> "Investigation report written to `{report path}` and spec to `{spec path}`. Root
+> cause: {one-liner}; recommended fix: {one-liner}. Please review and let me know if
+> you want any changes before we move to planning the fix."
+
+Wait for the user's response. **Apply their feedback:** if they request changes, edit
+`spec.md` and the investigation report accordingly, re-run the Step 6c self-review,
+then re-present and ask again. Loop until the user explicitly approves. Only an
+explicit approval closes this gate — silence is not approval.
+
+### Step 8: Finalize — State, Git & Handoff
+
+**Update Pipeline State (only now, after approval):**
+Create or update `{project-dir}/pipeline-state.json` with investigation completed.
+For the expected shape (fields, outputs, investigation-specific entries), Glob
+`**/examples/pipeline-state-investigation.example.json` and Read it as a template.
+Every update MUST still validate against `../pipeline-state.schema.json`.
 
 **Git (optional):** Offer to commit the investigation report.
 
@@ -330,7 +362,9 @@ Before completing, verify:
 - [ ] Evidence threshold met (reproduction + trace + proposed fix)
 - [ ] spec.md covers all affected areas and proposed changes
 - [ ] Investigation report has all evidence documented
-- [ ] pipeline-state.json updated with investigation: completed
+- [ ] Spec & report self-review done — no placeholders, evidence matches root cause
+- [ ] User reviewed the fix strategy and approved before handoff
+- [ ] pipeline-state.json marked completed only after user approval
 - [ ] Hypothesis-evidence matrix documented for top hypotheses
 - [ ] Multiple fix approaches presented with trade-offs
 - [ ] Risk assessment completed
@@ -350,4 +384,5 @@ If any check fails, address it before reporting completion.
 - **Check context first** — Never ask what you can learn by reading files
 - **Scope discipline** — Investigate the reported problem, note but don't chase tangents
 - **Incremental validation** — Present findings in sections, validate each
+- **User approves the fix strategy** — Not just the verbal findings; the written spec, before handoff
 - **Lead with recommendations** — Clear recommendation with reasoning

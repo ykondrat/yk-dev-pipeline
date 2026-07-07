@@ -1,10 +1,10 @@
 ---
-description: Kick off a fresh ai-tools pipeline run — brainstorm/investigation → planning → implementation → code-review → testing → documentation.
+description: Kick off a fresh dev-pipeline pipeline run — brainstorm/investigation → planning → implementation → code-review → testing → documentation.
 argument-hint: "[feature description | bug to fix | refactor target]"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
 ---
 
-You are invoking the **ai-tools pipeline orchestrator** for a new pipeline run.
+You are invoking the **dev-pipeline pipeline orchestrator** for a new pipeline run.
 
 ## User request
 
@@ -14,7 +14,7 @@ $ARGUMENTS
 
 1. **Run the orchestrator.** Load
    [`skills/SKILL.md`](../skills/SKILL.md) (or the
-   `yk-dev-pipeline` skill) and follow its routing rules.
+   `dev-pipeline` skill) and follow its routing rules.
 
 2. **Detect intent** from the request above:
    - Ambiguous / new-feature / greenfield → start at **brainstorm** (Phase 1a).

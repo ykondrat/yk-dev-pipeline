@@ -10,7 +10,7 @@ This is **not a traditional software project** — it contains no executable cod
 Brainstorm/Investigation → Planning → Implementation → Code Review → Testing → Documentation
 ```
 
-**v3.0 Architecture:** Each phase is an independent **agent** running in its own context window with scoped tools and model selection. The orchestrator skill manages routing, state, and handoffs. Original skills are kept for backward compatibility.
+**Architecture:** Each phase is an independent **agent** running in its own context window with scoped tools and model selection. A single orchestrator skill (`dev-pipeline`) manages routing, state, and handoffs, invoking the phase agents via the Task tool.
 
 ## Repository Structure
 
@@ -27,22 +27,19 @@ This repo is a **flat single-plugin layout**: the repo root *is* the plugin. It'
   - `testing.md` — Sonnet, full tools, maxTurns 80, yellow
   - `documentation.md` — Sonnet, Read/Write/Edit, cyan
   - `FRONTMATTER.md` — single source of truth for which frontmatter fields are authoritative vs advisory
-- **`references/`** — **Shared reference library** (v3.0). Used by both agents and skills via Read tool. All reference content lives here, deduplicated:
+- **`references/`** — **Shared reference library**. Loaded on demand by the phase agents via the Read tool. All reference content lives here, deduplicated:
   - `references/brainstorm/creativity-techniques.md`
   - `references/investigation/investigation-patterns.md`
-  - `references/implementation/` — 9 files (clean-code, js-ts, standards, security, databases, frameworks)
+  - `references/implementation/` — 13 files (clean-code, js-ts, standards, error-handling, code-style, data-structures, gof-patterns, security, databases, frameworks)
   - `references/code-review/review-checklists.md`
   - `references/testing/test-patterns.md`
   - `references/documentation/doc-templates.md`
 - **`commands/`** — **Slash commands** — `/pipeline-start`, `/pipeline-continue`, `/pipeline-status`, `/pipeline-review`, `/pipeline-reset`. Each is a markdown file with YAML frontmatter defining the command.
-- **`pipeline-state.schema.json`** — **Canonical JSON Schema (draft-07)** for `pipeline-state.json`. Every phase (agent or skill) validates its state updates against this schema. Documents the verdict → status mapping.
-- **`skills/`** — Skill-based fallbacks (v2.0) plus the two orchestrators:
-  - `skills/SKILL.md` — **Main router + skill-orchestrator** (`yk-dev-pipeline`). Auto-detects agent availability: hands off to the agent-orchestrator when agents are present, runs the pipeline in-place (v2.0 skill mode) when they are not.
-  - `skills/agent-orchestrator/SKILL.md` — **Agent-orchestrator** (`yk-agent-orchestrator`, v3.0). Invokes phase agents via the Task tool; coordinates parallel code review; falls back to the skill-orchestrator if agents are unavailable.
-  - `skills/{phase}/SKILL.md` — **Phase skills** (v2.0). Carry a "legacy — see `../../agents/`" banner. Kept for Claude.ai Projects uploads and skill-only installs where agents are unavailable. All reference paths point at the shared `../references/` tree.
+- **`pipeline-state.schema.json`** — **Canonical JSON Schema (draft-07)** for `pipeline-state.json`. Every phase agent validates its state updates against this schema. Documents the verdict → status mapping.
+- **`skills/`** — The single orchestrator skill:
+  - `skills/SKILL.md` — **Agent orchestrator** (`dev-pipeline`). Invokes the 7 phase agents via the Task tool, coordinates parallel code review, and manages schema-validated `pipeline-state.json`. Requires the plugin installed with agents available via the Task tool; if they are not, it stops and reports the limitation rather than running phases inline.
 - `examples/` — Example artifacts: `pipeline-state.example.json`, `pipeline-state-investigation.example.json`, `plan.example.md`, `review.example.md`, `fix-plan.example.md`, `fix-test-plan.example.md`, `test-report.example.md`.
-- `docs/` — Design and review docs (e.g., `docs/review-2026-04-17.md`).
-- `TESTING.md` — **Testing guide**: test prompts per agent/skill, output quality criteria, regression markers.
+- `TESTING.md` — **Testing guide**: test prompts per agent, output quality criteria, regression markers.
 
 ## No Build/Test/Lint Commands
 
@@ -57,7 +54,7 @@ See `TESTING.md` for the full testing guide.
 2. Markdown body as the agent's system prompt
 3. Process steps, reference loading instructions, operational guardrails (git safety + idempotency), self-verification gates
 
-**Skill files** (`skills/*/SKILL.md`) use:
+**Skill file** (`skills/SKILL.md`, the orchestrator) uses:
 1. YAML frontmatter (`name`, `description`, optional `metadata`)
 2. Markdown with clear hierarchical sections
 3. Code examples in fenced blocks with language tags
@@ -68,7 +65,7 @@ See `TESTING.md` for the full testing guide.
 2. Markdown body used as the prompt body when the command is invoked
 3. `$ARGUMENTS` placeholder for user-supplied input
 
-**State schema** (`pipeline-state.schema.json`) is JSON Schema draft-07 — every agent and skill must produce state that validates against it.
+**State schema** (`pipeline-state.schema.json`) is JSON Schema draft-07 — every agent and the orchestrator must produce state that validates against it.
 
 ## Key Conventions
 
@@ -93,23 +90,19 @@ When modifying agents, preserve:
 - Reference loading instructions (Glob pattern + Read)
 - Artifact production and `pipeline-state.json` updates that validate against `pipeline-state.schema.json`
 
-## Editing Skills
+## Editing the Orchestrator Skill
 
-When modifying skills, preserve:
-- The YAML frontmatter format
-- The progressive loading pattern
+`skills/SKILL.md` (`dev-pipeline`) is the single orchestrator skill. When modifying it, preserve:
+- The YAML frontmatter format (`name`, `description`, `metadata`)
+- The agent-first preflight (it requires the Task tool + phase agents and stops if they're unavailable)
+- Task-tool invocation with full context passed in each agent prompt
+- Parallel code review (3 `code-review` agents, then dedup + merge)
 - The artifact chaining between phases
 - Severity emoji conventions
 - The "suggest next phase, wait for confirmation" interaction pattern
-- Reference paths pointing at the shared `../references/{phase}/` tree
-- The "legacy — see `../../agents/`" banner on phase skills (`brainstorm`, `investigation`, `planning`, `implementation`, `code-review`, `testing`, `documentation`)
+- Schema-validated `pipeline-state.json` updates
 
-**After modifying an agent or skill, consult `TESTING.md`.**
-
-## Editing the Two Orchestrators
-
-- `skills/SKILL.md` (`yk-dev-pipeline`) is the main router — it picks the agent path or the skill path based on tool/agent availability. Keep the path-selection preamble at the top intact.
-- `skills/agent-orchestrator/SKILL.md` (`yk-agent-orchestrator`) is the agent-first orchestrator. Keep it focused on Task-tool invocation, parallel review, and schema-validated state updates.
+**After modifying an agent or the orchestrator, consult `TESTING.md`.**
 
 ## Editing Slash Commands
 
@@ -123,5 +116,5 @@ When modifying skills, preserve:
 - **New agents** go in `agents/` with full frontmatter (see `agents/FRONTMATTER.md`)
 - **New reference materials** go in `references/{phase}/`
 - **New review checklist areas** go in `references/code-review/review-checklists.md`
-- **Both orchestrators must be updated** when you add/remove phases or change agent names
+- **The orchestrator skill (`skills/SKILL.md`) must be updated** when you add/remove phases or change agent names
 - **The JSON schema must be updated** if you add new per-phase state fields — every agent's state update is validated against it
