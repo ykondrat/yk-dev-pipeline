@@ -49,14 +49,14 @@ This invokes the orchestrator, which invokes the 7 phase agents via the Task too
 
 #### Pipeline slash commands
 
-The plugin registers five `/pipeline-*` commands for explicit control:
+The plugin registers five slash commands for explicit control:
 
 ```
-/pipeline-start Build me a URL shortener
-/pipeline-continue
-/pipeline-status
-/pipeline-review parallel
-/pipeline-reset
+/start Build me a URL shortener
+/continue
+/status
+/review parallel
+/reset
 ```
 
 See the [Slash Commands](#slash-commands) section below for details.
@@ -90,35 +90,35 @@ Just describe what you want — the Router detects your intent and routes to the
 
 Five commands ship with the plugin for explicit pipeline control. Each is a markdown file under `commands/` at the repo root.
 
-### `/pipeline-start <description>`
+### `/start <description>`
 
 Kick off a fresh pipeline run. The command uses `AskUserQuestion` to let you select entry phase (brainstorm / investigation) and which of the 7 phases to include, then invokes the correct agent via the Task tool.
 
 ```
-/pipeline-start Build me a REST API for a task manager
-/pipeline-start Investigate the flaky payments webhook
+/start Build me a REST API for a task manager
+/start Investigate the flaky payments webhook
 ```
 
-Resume-safety: refuses to overwrite an existing `pipeline-state.json`. Use `/pipeline-continue` or `/pipeline-reset` instead.
+Resume-safety: refuses to overwrite an existing `pipeline-state.json`. Use `/continue` or `/reset` instead.
 
-### `/pipeline-continue [note]`
+### `/continue [note]`
 
 Resume from the current `pipeline-state.json`. The command reads the state, determines the next action (next pending phase, resume in-progress phase, or enter fix loop if a phase is `blocked`), and invokes the corresponding agent. An optional `note` is passed as extra context to the next agent.
 
 ```
-/pipeline-continue
-/pipeline-continue prioritize performance fixes
+/continue
+/continue prioritize performance fixes
 ```
 
-### `/pipeline-status`
+### `/status`
 
 Read-only snapshot. Reads `pipeline-state.json`, validates it against the schema, and prints per-phase progress, findings counts, blockers, and a suggested next step. Never invokes agents.
 
 ```
-/pipeline-status
+/status
 ```
 
-### `/pipeline-review [full | security | quality | compliance | parallel | diff]`
+### `/review [full | security | quality | compliance | parallel | diff]`
 
 Trigger code review standalone — works on any codebase, no prior pipeline required.
 
@@ -130,17 +130,17 @@ Trigger code review standalone — works on any codebase, no prior pipeline requ
 | `diff` | Review only files changed on the current branch vs `origin/main` |
 
 ```
-/pipeline-review parallel
-/pipeline-review diff
+/review parallel
+/review diff
 ```
 
-### `/pipeline-reset [confirm]`
+### `/reset [confirm]`
 
 Archive the current pipeline artifacts (`pipeline-state.json`, `spec.md`, `plan.md`, `review.md`, `fix-plan.md`, `test-report.md`, etc.) to `.pipeline-archive/<timestamp>/` so a fresh run can start. Source code and tests are never touched. Requires explicit confirmation (either the literal `confirm` argument or an `AskUserQuestion` answer).
 
 ```
-/pipeline-reset
-/pipeline-reset confirm
+/reset
+/reset confirm
 ```
 
 ---
@@ -693,4 +693,4 @@ npx ajv validate -s pipeline-state.schema.json -d pipeline-state.json
 
 ---
 
-**Ready to start?** Just say: `"Let's build something with dev-pipeline"` — or run `/pipeline-start` if you prefer the explicit command flow.
+**Ready to start?** Just say: `"Let's build something with dev-pipeline"` — or run `/start` if you prefer the explicit command flow.

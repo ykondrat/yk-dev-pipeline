@@ -1,7 +1,7 @@
 {
   "name": "dev-pipeline",
-  "version": "3.2.0",
-  "description": "Agent-first 6-phase JS/TS development pipeline. Seven phase agents (brainstorm, investigation, planning, implementation, code-review, testing, documentation) run in isolated context windows with scoped tools. One orchestrator skill, `dev-pipeline`, invokes the phase agents via the Task tool and coordinates parallel code review. Five slash commands (/pipeline-start, /pipeline-continue, /pipeline-status, /pipeline-review, /pipeline-reset). All state updates validate against pipeline-state.schema.json.",
+  "version": "3.2.1",
+  "description": "Agent-first 6-phase JS/TS development pipeline. Seven phase agents (brainstorm, investigation, planning, implementation, code-review, testing, documentation) run in isolated context windows with scoped tools. One orchestrator skill, `dev-pipeline`, invokes the phase agents via the Task tool and coordinates parallel code review. Five slash commands (/start, /continue, /status, /review, /reset). All state updates validate against pipeline-state.schema.json.",
   "author": {
     "name": "Yevhen Kondratyev"
   }

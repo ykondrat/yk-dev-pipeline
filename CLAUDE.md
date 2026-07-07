@@ -34,7 +34,7 @@ This repo is a **flat single-plugin layout**: the repo root *is* the plugin. It'
   - `references/code-review/review-checklists.md`
   - `references/testing/test-patterns.md`
   - `references/documentation/doc-templates.md`
-- **`commands/`** — **Slash commands** — `/pipeline-start`, `/pipeline-continue`, `/pipeline-status`, `/pipeline-review`, `/pipeline-reset`. Each is a markdown file with YAML frontmatter defining the command.
+- **`commands/`** — **Slash commands** — `/start`, `/continue`, `/status`, `/review`, `/reset`. Each is a markdown file with YAML frontmatter defining the command.
 - **`pipeline-state.schema.json`** — **Canonical JSON Schema (draft-07)** for `pipeline-state.json`. Every phase agent validates its state updates against this schema. Documents the verdict → status mapping.
 - **`skills/`** — The single orchestrator skill:
   - `skills/SKILL.md` — **Agent orchestrator** (`dev-pipeline`). Invokes the 7 phase agents via the Task tool, coordinates parallel code review, and manages schema-validated `pipeline-state.json`. Requires the plugin installed with agents available via the Task tool; if they are not, it stops and reports the limitation rather than running phases inline.
@@ -109,7 +109,7 @@ When modifying agents, preserve:
 - Slash commands live in `commands/*.md`. Filename (minus `.md`) is the command name.
 - Keep the `allowed-tools` list conservative — do not grant tools the command doesn't actually need.
 - `$ARGUMENTS` interpolates user input; treat it as untrusted.
-- Destructive commands (e.g., `/pipeline-reset`) must confirm via `AskUserQuestion` unless the user supplies the literal `confirm` token.
+- Destructive commands (e.g., `/reset`) must confirm via `AskUserQuestion` unless the user supplies the literal `confirm` token.
 
 ## Adding New Content
 

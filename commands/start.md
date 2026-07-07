@@ -41,4 +41,4 @@ $ARGUMENTS
    `pipeline-state.json`, and ask whether to continue to the next selected phase.
 
 Resume-safety: if `pipeline-state.json` already exists in the working directory, refuse
-to overwrite — tell the user to use `/pipeline-continue` or `/pipeline-reset` instead.
+to overwrite — tell the user to use `/continue` or `/reset` instead.

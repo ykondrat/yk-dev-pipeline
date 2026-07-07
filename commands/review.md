@@ -36,7 +36,7 @@ $ARGUMENTS
    - Update or create `pipeline-state.json` so `phases["code-review"]` satisfies
      [`pipeline-state.schema.json`](../pipeline-state.schema.json).
    - Respect the **verdict → status mapping**:
-     - 🛑 Block / ⚠️ Request Changes → `status: "blocked"` → suggest `/pipeline-continue`
+     - 🛑 Block / ⚠️ Request Changes → `status: "blocked"` → suggest `/continue`
      - ✅ Approve / ✅ Approve+ → `status: "completed"` → suggest testing phase next.
 
 5. **Surface outputs** — link to `review.md`, `fix-plan.md`, and any focus-specific

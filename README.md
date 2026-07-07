@@ -15,7 +15,7 @@ A collection of **Claude Code agents, skills, and slash commands** (structured m
 ## What's New in v3.1
 
 - **One orchestrator skill** — `dev-pipeline` invokes the 7 phase agents via the Task tool and coordinates parallel code review
-- **Five slash commands** — `/pipeline-start`, `/pipeline-continue`, `/pipeline-status`, `/pipeline-review`, `/pipeline-reset`
+- **Five slash commands** — `/start`, `/continue`, `/status`, `/review`, `/reset`
 - **Canonical JSON Schema** — `pipeline-state.schema.json` validates every state update. Explicit verdict → status mapping.
 - **Operational guardrails** — Every agent has a git-safety + resume-safety section (no unauthorized commits, no clobbering artifacts, idempotent re-runs)
 - **Deduplicated references** — Reference library lives in one place (`references/` at repo root); the phase agents load from this tree on demand
@@ -138,15 +138,15 @@ Each phase agent:
 
 ## Slash Commands
 
-Installing the plugin registers five `/pipeline-*` commands for explicit pipeline control:
+Installing the plugin registers five slash commands (`/start`, `/continue`, `/status`, `/review`, `/reset`) for explicit pipeline control:
 
 | Command                                                                            | What it does                                                          |
 |------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| `/pipeline-start <description>`                                                    | Kick off a fresh pipeline run with phase selection                    |
-| `/pipeline-continue [note]`                                                        | Resume from `pipeline-state.json` — auto-picks next phase or fix loop |
-| `/pipeline-status`                                                                 | Read-only snapshot of phase progress, findings, blockers              |
-| `/pipeline-review [full \| security \| quality \| compliance \| parallel \| diff]` | Trigger code review standalone                                        |
-| `/pipeline-reset [confirm]`                                                        | Archive current artifacts so a fresh run can start                    |
+| `/start <description>`                                                    | Kick off a fresh pipeline run with phase selection                    |
+| `/continue [note]`                                                        | Resume from `pipeline-state.json` — auto-picks next phase or fix loop |
+| `/status`                                                                 | Read-only snapshot of phase progress, findings, blockers              |
+| `/review [full \| security \| quality \| compliance \| parallel \| diff]` | Trigger code review standalone                                        |
+| `/reset [confirm]`                                                        | Archive current artifacts so a fresh run can start                    |
 
 ## State Schema
 
@@ -206,12 +206,12 @@ dev-pipeline/
 ├── skills/                              ← orchestrator skill
 │   ├── SKILL.md                         ← dev-pipeline (agent orchestrator)
 │   └── package.json
-├── commands/                            ← /pipeline-* slash commands
-│   ├── pipeline-start.md
-│   ├── pipeline-continue.md
-│   ├── pipeline-status.md
-│   ├── pipeline-review.md
-│   └── pipeline-reset.md
+├── commands/                            ← slash commands (/start, /continue, /status, /review, /reset)
+│   ├── start.md
+│   ├── continue.md
+│   ├── status.md
+│   ├── review.md
+│   └── reset.md
 ├── references/                          ← Shared reference library
 │   ├── brainstorm/creativity-techniques.md
 │   ├── investigation/investigation-patterns.md

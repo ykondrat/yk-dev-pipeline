@@ -15,17 +15,17 @@ $ARGUMENTS
 1. **Read `pipeline-state.json`** in the working directory. If it does not exist or
    fails schema validation against
    [`pipeline-state.schema.json`](../pipeline-state.schema.json), stop and tell the
-   user to run `/pipeline-start` first.
+   user to run `/start` first.
 
 2. **Determine the next action** by inspecting `phases` and `current_phase`:
 
-   | State observed | Next action |
-   |----------------|-------------|
+   | State observed                                         | Next action                                                                                       |
+   |--------------------------------------------------------|---------------------------------------------------------------------------------------------------|
    | Any phase `status: "in-progress"` with partial outputs | **Resume that phase** with the same agent (pass `last_completed_task` / `test_batches_completed`) |
-   | `phases["code-review"].status: "blocked"` | Route to **implementation** in fix mode — read `fix-plan.md` |
-   | `phases["testing"].status: "blocked"` | Route to **implementation** in fix-test mode — read `fix-test-plan.md` |
-   | Current phase `status: "completed"` | Advance to next phase in `selected_phases` |
-   | All selected phases `completed` | Set `current_phase: "complete"` and summarize outputs |
+   | `phases["code-review"].status: "blocked"`              | Route to **implementation** in fix mode — read `fix-plan.md`                                      |
+   | `phases["testing"].status: "blocked"`                  | Route to **implementation** in fix-test mode — read `fix-test-plan.md`                            |
+   | Current phase `status: "completed"`                    | Advance to next phase in `selected_phases`                                                        |
+   | All selected phases `completed`                        | Set `current_phase: "complete"` and summarize outputs                                             |
 
 3. **Invoke the correct agent via Task** — do not execute phase work yourself.
 

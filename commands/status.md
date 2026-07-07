@@ -9,7 +9,7 @@ You are producing a **status snapshot** of the current dev-pipeline pipeline run
 ## What to do
 
 1. **Read `pipeline-state.json`** in the working directory. If missing, tell the user
-   no pipeline is in progress and suggest `/pipeline-start`.
+   no pipeline is in progress and suggest `/start`.
 
 2. **Validate** the state against
    [`pipeline-state.schema.json`](../pipeline-state.schema.json). Call out any schema
@@ -35,8 +35,8 @@ You are producing a **status snapshot** of the current dev-pipeline pipeline run
    ```
 
 4. **Suggest the next step**:
-   - If a `blocked` verdict exists → `/pipeline-continue` (routes to implementation fix mode).
-   - If `in-progress` phase → `/pipeline-continue` (resume same agent).
+   - If a `blocked` verdict exists → `/continue` (routes to implementation fix mode).
+   - If `in-progress` phase → `/continue` (resume same agent).
    - If all done → celebrate, link to final outputs.
    - If schema invalid → tell the user what to fix.
 

@@ -45,7 +45,7 @@ $ARGUMENTS
    -fd`, or `rm -rf`. If the user asks for a harder reset, tell them to do it
    manually outside this command.
 
-5. **After reset**, suggest `/pipeline-start` to begin a new run.
+5. **After reset**, suggest `/start` to begin a new run.
 
 Resume-safety: this command is idempotent — running it twice in a row produces two
 empty archive directories (safe, noisy).
