@@ -122,12 +122,12 @@ Read-only snapshot. Reads `pipeline-state.json`, validates it against the schema
 
 Trigger code review standalone — works on any codebase, no prior pipeline required.
 
-| Mode | Behavior |
-|------|----------|
-| `full` (default) | One `code-review` agent, all 18 areas → `review.md` + `fix-plan.md` |
-| `security` / `quality` / `compliance` | One focused agent → `review-{focus}.md` |
-| `parallel` | Three `code-review` agents in parallel (security + quality + compliance), merged into a unified `review.md` |
-| `diff` | Review only files changed on the current branch vs `origin/main` |
+| Mode                                  | Behavior                                                                                                    |
+|---------------------------------------|-------------------------------------------------------------------------------------------------------------|
+| `full` (default)                      | One `code-review` agent, all 18 areas → `review.md` + `fix-plan.md`                                         |
+| `security` / `quality` / `compliance` | One focused agent → `review-{focus}.md`                                                                     |
+| `parallel`                            | Three `code-review` agents in parallel (security + quality + compliance), merged into a unified `review.md` |
+| `diff`                                | Review only files changed on the current branch vs `origin/main`                                            |
 
 ```
 /review parallel
@@ -142,6 +142,68 @@ Archive the current pipeline artifacts (`pipeline-state.json`, `spec.md`, `plan.
 /reset
 /reset confirm
 ```
+
+---
+
+## Work Summaries
+
+Every phase agent prints a **pretty, colored, emoji summary of its work** at handoff,
+via the zero-dependency `scripts/summary.js` CLI. It reads `pipeline-state.json` and
+parses the phase's artifact files (`review.md`, `test-report.md`, `plan.md`, …).
+
+Run it yourself anytime for the full-color terminal view:
+
+```bash
+!node scripts/summary.js code-review     # summarize one phase
+!node scripts/summary.js --all           # every phase + pipeline progress
+!node scripts/summary.js                 # defaults to the current phase
+```
+
+Options: `--all`, `--cwd <dir>`, `--color=auto|always|never`, `--ascii`, `--no-artifacts`.
+
+> **Color note:** ANSI color renders in a real terminal (TTY). When an agent runs the
+> script automatically (piped), it auto-degrades to clean emoji/plain text — no raw
+> escape codes. Run it yourself with `!` for the fully-colored version.
+
+Example (`--all`):
+
+```
+🔍  CODE REVIEW  ·  ✅ completed  ·  1h 0m  ·  ✅ Approve+
+──────────────────────────────────────────────────────────
+  Findings   🔴 0 critical  🟡 0 major  🔵 4 minor  ⚪ 7 nitpick
+  Top findings
+      CR-001  🔵 Minor  Missing timeout on redirect DB fallback
+  Fix plan   9 tasks
+  Outputs    📄 review.md  📄 fix-plan.md
+
+  Pipeline   🧠✅ → 📋✅ → ⚡✅ → 🔍✅ → 🧪⏳ → 📝◻
+```
+
+---
+
+## Code Graph (Graphify)
+
+A standalone skill, **`code-graph`**, builds and queries a knowledge graph of a codebase
+using [Graphify](https://github.com/Graphify-Labs/graphify) — a local Python CLI
+(`graphifyy` on PyPI, no DB/server). Invoke it with phrases like *"build a code graph of
+this repo"*, *"graphify this codebase"*, or *"query the code graph"*.
+
+**Auto-install:** on first use it checks `graphify --version`; if Graphify is missing it
+runs `scripts/ensure-graphify.js`, which installs `uv` (if needed) and then
+`uv tool install graphifyy` — user-space, no sudo, **after asking you**. You can also run
+the bootstrap yourself:
+
+```bash
+!node scripts/ensure-graphify.js --check     # detect only (installs nothing)
+!node scripts/ensure-graphify.js --dry-run   # show the install plan
+!node scripts/ensure-graphify.js --yes       # install without the prompt
+```
+
+Once installed, the skill builds `graphify .` → summarizes `graphify-out/GRAPH_REPORT.md`
+→ answers via `graphify query "…"`, `graphify explain "…"`, `graphify path "A" "B"`.
+
+> Named `code-graph` (not `graphify`) and installs the CLI only (never runs
+> `graphify install`), so it won't collide with Graphify's own bundled `/graphify` skill.
 
 ---
 
@@ -194,26 +256,26 @@ The pipeline uses a **router-first** architecture. Most requests go through the 
 
 #### Router-Handled Triggers
 
-| Intent | Example Phrases | Routes To |
-|--------|----------------|-----------|
-| **Build something** | "build me a...", "I want to build", "new feature", "new project" | Brainstorm (1a) |
-| **Fix/debug/refactor** | "fix this bug", "debug this", "refactor", "performance issue", "tech debt" | Investigation (1b) |
-| **Continue pipeline** | "next step", "continue", "go ahead" | Next incomplete phase |
-| **Check status** | "what's the status?", "where are we?" | Pipeline state summary |
-| **Fix (review)** | "fix the issues", "address the feedback" | Implementation (fix mode) |
-| **Fix (tests)** | "fix failing tests", "fix test failures" | Implementation (test-fix mode) |
+| Intent                 | Example Phrases                                                            | Routes To                      |
+|------------------------|----------------------------------------------------------------------------|--------------------------------|
+| **Build something**    | "build me a...", "I want to build", "new feature", "new project"           | Brainstorm (1a)                |
+| **Fix/debug/refactor** | "fix this bug", "debug this", "refactor", "performance issue", "tech debt" | Investigation (1b)             |
+| **Continue pipeline**  | "next step", "continue", "go ahead"                                        | Next incomplete phase          |
+| **Check status**       | "what's the status?", "where are we?"                                      | Pipeline state summary         |
+| **Fix (review)**       | "fix the issues", "address the feedback"                                   | Implementation (fix mode)      |
+| **Fix (tests)**        | "fix failing tests", "fix test failures"                                   | Implementation (test-fix mode) |
 
 #### Direct Phase Triggers
 
-| Phase | Direct Triggers | Notes |
-|-------|----------------|-------|
-| **1a. Brainstorm** | "brainstorm", "brainstorm phase", "let's brainstorm" | Explicit name only |
-| **1b. Investigation** | "investigation phase", "investigate this" | Explicit name only |
-| **2. Planning** | "planning phase", "create a plan" | Requires spec.md |
-| **3. Implementation** | "implementation phase", "execute the plan" | Requires plan.md |
-| **4. Code Review** | "review this code", "code review", "check my code" | Works standalone |
-| **5. Testing** | "write tests", "add tests", "testing phase" | Works standalone |
-| **6. Documentation** | "write docs", "generate docs", "documentation phase" | Works standalone |
+| Phase                 | Direct Triggers                                      | Notes              |
+|-----------------------|------------------------------------------------------|--------------------|
+| **1a. Brainstorm**    | "brainstorm", "brainstorm phase", "let's brainstorm" | Explicit name only |
+| **1b. Investigation** | "investigation phase", "investigate this"            | Explicit name only |
+| **2. Planning**       | "planning phase", "create a plan"                    | Requires spec.md   |
+| **3. Implementation** | "implementation phase", "execute the plan"           | Requires plan.md   |
+| **4. Code Review**    | "review this code", "code review", "check my code"   | Works standalone   |
+| **5. Testing**        | "write tests", "add tests", "testing phase"          | Works standalone   |
+| **6. Documentation**  | "write docs", "generate docs", "documentation phase" | Works standalone   |
 
 ### How the Router Decides
 
@@ -245,18 +307,18 @@ Skills automatically check `pipeline-state.json`:
 
 When you say "next step", "continue", or "go ahead", the Router reads `pipeline-state.json` and routes to the next action. If `selected_phases` is present, phases not in the list are skipped when resolving the next pending phase.
 
-| Current State | Next Action |
-|---------------|-------------|
-| No pipeline-state.json | Show Phase Selection Menu, then ask: new project (brainstorm) or investigate existing code? |
-| brainstorm/investigation: completed, planning: pending | Start Planning |
-| planning: completed, implementation: pending | Start Implementation |
-| implementation: completed, code-review: pending | Start Code-Review |
-| code-review: completed (approved), testing: pending | Start Testing |
-| code-review: blocked | Start Implementation (fix mode — reads fix-plan.md) — always, regardless of `selected_phases` |
-| testing: completed, documentation: pending | Start Documentation |
-| testing: blocked | Start Implementation (test-fix mode — reads fix-test-plan.md) — always, regardless of `selected_phases` |
-| documentation: completed | Pipeline complete — summarize and suggest new work |
-| Any phase: in-progress | Resume that phase |
+| Current State                                          | Next Action                                                                                             |
+|--------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
+| No pipeline-state.json                                 | Show Phase Selection Menu, then ask: new project (brainstorm) or investigate existing code?             |
+| brainstorm/investigation: completed, planning: pending | Start Planning                                                                                          |
+| planning: completed, implementation: pending           | Start Implementation                                                                                    |
+| implementation: completed, code-review: pending        | Start Code-Review                                                                                       |
+| code-review: completed (approved), testing: pending    | Start Testing                                                                                           |
+| code-review: blocked                                   | Start Implementation (fix mode — reads fix-plan.md) — always, regardless of `selected_phases`           |
+| testing: completed, documentation: pending             | Start Documentation                                                                                     |
+| testing: blocked                                       | Start Implementation (test-fix mode — reads fix-test-plan.md) — always, regardless of `selected_phases` |
+| documentation: completed                               | Pipeline complete — summarize and suggest new work                                                      |
+| Any phase: in-progress                                 | Resume that phase                                                                                       |
 
 **Note:** Fix loops (code-review blocked → implementation, testing blocked → implementation) always activate even if implementation wasn't in the selected phases — these are mandatory recovery loops.
 

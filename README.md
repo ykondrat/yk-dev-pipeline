@@ -140,13 +140,13 @@ Each phase agent:
 
 Installing the plugin registers five slash commands (`/start`, `/continue`, `/status`, `/review`, `/reset`) for explicit pipeline control:
 
-| Command                                                                            | What it does                                                          |
-|------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| `/start <description>`                                                    | Kick off a fresh pipeline run with phase selection                    |
-| `/continue [note]`                                                        | Resume from `pipeline-state.json` — auto-picks next phase or fix loop |
-| `/status`                                                                 | Read-only snapshot of phase progress, findings, blockers              |
-| `/review [full \| security \| quality \| compliance \| parallel \| diff]` | Trigger code review standalone                                        |
-| `/reset [confirm]`                                                        | Archive current artifacts so a fresh run can start                    |
+| Command                                                                             | What it does                                                          |
+|-------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
+| `/start <description>`                                                              | Kick off a fresh pipeline run with phase selection                    |
+| `/continue [note]`                                                                  | Resume from `pipeline-state.json` — auto-picks next phase or fix loop |
+| `/status`                                                                           | Read-only snapshot of phase progress, findings, blockers              |
+| `/review [full \| security \| quality \| compliance \| parallel \| diff]`           | Trigger code review standalone                                        |
+| `/reset [confirm]`                                                                  | Archive current artifacts so a fresh run can start                    |
 
 ## State Schema
 
@@ -203,8 +203,9 @@ dev-pipeline/
 │   ├── testing.md
 │   ├── documentation.md
 │   └── FRONTMATTER.md
-├── skills/                              ← orchestrator skill
+├── skills/                              ← skills
 │   ├── SKILL.md                         ← dev-pipeline (agent orchestrator)
+│   ├── code-graph/SKILL.md              ← code-graph (Graphify knowledge-graph skill)
 │   └── package.json
 ├── commands/                            ← slash commands (/start, /continue, /status, /review, /reset)
 │   ├── start.md
@@ -212,6 +213,13 @@ dev-pipeline/
 │   ├── status.md
 │   ├── review.md
 │   └── reset.md
+├── scripts/                             ← zero-dep Node helper CLIs
+│   ├── select-phases.js                 ← interactive phase picker
+│   ├── summary.js                       ← pretty per-phase work summary
+│   ├── ensure-graphify.js               ← Graphify install bootstrap (code-graph skill)
+│   ├── ensure-context7.js               ← Context7 MCP bootstrap (preflight)
+│   └── lib/                             ← render / state / artifacts / phases/*
+
 ├── references/                          ← Shared reference library
 │   ├── brainstorm/creativity-techniques.md
 │   ├── investigation/investigation-patterns.md

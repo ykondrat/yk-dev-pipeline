@@ -49,6 +49,9 @@ type examples, anti-patterns, special case handling.
 - Read `plan.md` — acceptance criteria become test cases
 - Read `review.md` / `fix-plan.md` — findings about error handling, edge cases, security
 - Read `pipeline-state.json` — cross-step impacts from code review
+- **Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
+  file (e.g. `graphify-out/GRAPH_REPORT.md`) for codebase context. You can also run
+  `graphify query "…"` / `graphify explain "…"` (via Bash) to explore the graph.
 - Load test-patterns.md reference
 
 **Re-test mode:** If testing was previously `blocked` and implementation fixed issues:
@@ -369,6 +372,10 @@ Report completion. Your message should include:
 - Production bugs found
 - Quality metrics (mutation score, assertion density)
 - Location of test-report.md
+
+**Print your work summary.** After the state update, Glob `**/scripts/summary.js` and
+run `node {path} testing` via Bash (non-interactive — safe to execute), then include
+its colored output at the top of your handoff message.
 
 ---
 

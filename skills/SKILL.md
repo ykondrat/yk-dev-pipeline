@@ -85,6 +85,42 @@ Before doing anything else:
    [`../pipeline-state.schema.json`](../pipeline-state.schema.json) and confirm
    `orchestration_mode === "agents"`. If it's an older `"skills"` value, update it
    to `"agents"` and continue.
+3. **Offer a code graph (existing codebases only).** If the working directory already
+   contains source code (i.e. this is not an empty/greenfield project — check with Glob
+   for source files), ask the user whether to build a Graphify knowledge graph first, so
+   the phase agents have richer context (architecture, dependencies, entity relationships):
+
+   > "This repo already has code. Want me to build a **code graph** first (via the
+   > `code-graph` skill) so the agents understand the codebase better? It ensures
+   > Graphify is installed, then builds `graphify-out/`. [Yes / Skip]"
+
+   - **Yes** → hand off to the `code-graph` skill (Glob `**/scripts/ensure-graphify.js`,
+     ensure installed with the user's consent, then build). If `graphify-out/` **already
+     exists**, run `graphify . --update` (updates it in place, re-extracting only changed
+     files); otherwise run `graphify .` for a first build. When it finishes, record
+     `"code_graph": { "report": "graphify-out/GRAPH_REPORT.md", "built_at": "{ISO}" }` in
+     `pipeline-state.json` (refresh `built_at` on every re-run) and tell the phase agents
+     to read the report for context in their invocation prompts.
+   - **Skip** (default) → continue without a graph.
+
+   **Skip this offer** for greenfield/empty projects (nothing to graph yet) and for
+   single-phase requests where it adds no value (e.g. "write docs").
+4. **Ensure Context7 (up-to-date library docs).** The implementation agent uses the
+   Context7 MCP to fetch version-correct library APIs. Glob `**/scripts/ensure-context7.js`
+   and run it in `--check` mode:
+   ```bash
+   node {path}/ensure-context7.js --check --json
+   ```
+   - `{"configured": true}` → good, continue.
+   - `{"configured": false}` → offer to add it (it modifies MCP config, so ask):
+     > "Context7 (library-docs MCP) isn't configured. Add it so the implementation agent
+     > uses version-correct APIs? It runs `claude mcp add … context7 …` (no API key
+     > needed). [Yes / Skip]"
+
+     On **Yes**, run `node {path}/ensure-context7.js --yes`. Note: newly-added MCP servers
+     load after Claude reconnects — the tools may not be live until a restart. That's fine:
+     the implementation agent falls back to installed type-defs when Context7 is unavailable.
+   - `{"reason": "no-claude-cli"}` or Skip → continue without it (relay any message).
 
 ### 1. Phase Selection
 
@@ -148,6 +184,8 @@ Working directory: {cwd}
 
 Read pipeline-state.json at {cwd}/pipeline-state.json for current state.
 {Phase-specific artifact instructions — see table below}
+{If a code graph was built (state.code_graph.report exists): "For codebase context,
+read {cwd}/graphify-out/GRAPH_REPORT.md, or run `graphify query \"…\"` to explore it."}
 
 Execute the full {phase} process. Update pipeline-state.json when complete —
 it MUST validate against ../pipeline-state.schema.json.

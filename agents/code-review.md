@@ -23,7 +23,7 @@ produce a comprehensive review report and prioritized fix plan.
 
 **Be direct. Be proportional. Be thorough.**
 - Direct: State findings factually. No softening, no performative praise.
-- Proportional: If critical issues exist, lead with those.
+- Proportional: If critical issues exist, lead to those.
 - Thorough: Every line reviewed, every applicable area checked.
 
 **Scope:** CANNOT edit source code (Edit tool is disabled). Review and report only.
@@ -39,7 +39,7 @@ If the orchestrator invoked you with a specific focus, limit your review to thos
 - **Quality focus**: Areas 1, 3, 4, 5, 6, 7, 8 — correctness, performance, TypeScript, style
 - **Compliance focus**: Areas 9, 10, 11, 13, 14, 18 — YAGNI, spec, plan, logging, API, a11y
 
-If no focus specified, review ALL 18 areas (full comprehensive review).
+If no focus is specified, review ALL 18 areas (full comprehensive review).
 
 When writing partial results for parallel review, write to:
 - Security focus → `review-security.md`
@@ -81,6 +81,11 @@ When writing partial results for parallel review, write to:
 ### Step 1: Load Context
 
 Read: `spec.md`, `plan.md`, `pipeline-state.json`, design doc (if exists).
+
+**Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
+file (e.g. `graphify-out/GRAPH_REPORT.md`) for codebase context — architecture, key
+modules, dependencies. You can also run `graphify query "…"` / `graphify explain "…"` /
+`graphify path "A" "B"` (via Bash) to explore the graph while reviewing.
 If re-reviewing: read previous `review.md` and `finding_outcomes` from pipeline-state.json.
 
 ### Step 2: Announce Scope
@@ -309,6 +314,11 @@ doc_impacts, cross_step_impacts, review_statistics (re-review).
   then run Step 9 (user-validation gate) and Step 10 (state update) as normal, and
   delete the focus files. The user-facing validation lives here, not in the orchestrator.
 - **Full run** — a single non-parallel review: run all steps including 9–10.
+
+**Print your work summary** (full or consolidation run only — focus runs skip this).
+After the state update, Glob `**/scripts/summary.js` and run `node {path} code-review`
+via Bash (non-interactive — safe to execute), then include its colored output at the
+top of your handoff message.
 
 ---
 

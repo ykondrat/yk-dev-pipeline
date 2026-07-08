@@ -1,7 +1,7 @@
 {
   "$schema": "https://agentskills.io/schema.json",
   "name": "dev-pipeline",
-  "version": "3.2.1",
+  "version": "3.2.2",
   "description": "Complete 6-phase JS/TS development pipeline for Claude Code — agent-first orchestrator, schema-validated state, slash commands",
   "author": "Yevhen Kondratyev",
   "license": "MIT",
@@ -15,6 +15,12 @@
       "entry": "skills/SKILL.md",
       "description": "Agent-first orchestrator for the 6-phase JS/TS development pipeline. Invokes the 7 phase agents via the Task tool, coordinates parallel code review, manages schema-validated pipeline-state.json. Use for ALL development requests: new features, bug fixes, refactoring, debugging, performance, tech debt, 'next step', 'continue', status checks. Requires the dev-pipeline plugin installed with agents available.",
       "type": "router",
+      "model": "sonnet"
+    },
+    "code-graph": {
+      "entry": "skills/code-graph/SKILL.md",
+      "description": "Build and query a codebase knowledge graph with Graphify (local Python CLI). Auto-checks that Graphify is installed and, if missing, runs scripts/ensure-graphify.js to install it (via uv, user-space, with confirmation). Then builds the graph, summarizes graphify-out/GRAPH_REPORT.md, and answers questions via graphify query/explain/path. Use for: 'build a code graph', 'graphify this repo', 'query the code graph', 'map this codebase'.",
+      "type": "skill",
       "model": "sonnet"
     }
   },

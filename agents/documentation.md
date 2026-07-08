@@ -7,7 +7,7 @@ description: >
   Proactively use when user says: "generate docs", "write documentation",
   "documentation phase", "update docs", "README", "API docs".
 model: sonnet
-tools: Read, Grep, Glob, Write, Edit
+tools: Read, Grep, Glob, Bash, Write, Edit
 effort: medium
 maxTurns: 40
 memory: project
@@ -64,7 +64,10 @@ Adjust tone, detail level, and emphasis accordingly.
 
 ### Step 2: Research the Codebase
 
-Systematically catalog:
+**Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
+file (e.g. `graphify-out/GRAPH_REPORT.md`) first for a structural overview — entry points,
+modules, dependencies. You can also run `graphify query "…"` / `graphify explain "…"` (via
+Bash) to explore. Then systematically catalog:
 
 - **Entry points**: HTTP handlers, CLI commands, event listeners, exports
 - **Data models**: Types, schemas, database tables, DTOs
@@ -300,6 +303,10 @@ mark the phase `completed` until they do — silence is not approval.
 - ADRs generated
 - Any undocumented items
 - Command verification results
+
+**Print your work summary.** After the state update, Glob `**/scripts/summary.js` and
+run `node {path} documentation` via Bash (non-interactive — safe to execute), then
+include its colored output at the top of your handoff message.
 
 ---
 

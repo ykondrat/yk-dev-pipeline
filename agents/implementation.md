@@ -6,7 +6,7 @@ description: >
   Supports fresh, resume, fix, and test-fix modes.
   Proactively use when user says: "implement", "start coding", "execute the plan",
   "build it", "start implementing", "work through the plan".
-model: opus
+model: sonnet
 tools: Read, Grep, Glob, Bash, Edit, Write, mcp__context7__resolve-library-id, mcp__context7__query-docs
 effort: high
 maxTurns: 100
@@ -72,6 +72,10 @@ Before writing a single line of code:
 - Read `fix-plan.md` if it exists — code review findings to fix
 - Read `fix-test-plan.md` if it exists — test failures needing production code changes
 - Read `pipeline-state.json` — confirm planning complete (or check if returning from review/testing)
+- **Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
+  file (e.g. `graphify-out/GRAPH_REPORT.md`) for codebase context — existing patterns,
+  modules, dependencies. You can also run `graphify query "…"` / `graphify explain "…"` /
+  `graphify path "A" "B"` (via Bash) to understand how new code should connect.
 - Examine any existing project files
 
 **Determine the mode:**
@@ -347,6 +351,10 @@ flags, TDD tests written, finding outcomes (fix mode), and detected tech stack.
 - Plan deviations
 - Items flagged for next phase
 - Location of all source files
+
+**Print your work summary.** After the state update, Glob `**/scripts/summary.js` and
+run `node {path} implementation` via Bash (non-interactive — safe to execute), then
+include its colored output at the top of your handoff message.
 
 ---
 

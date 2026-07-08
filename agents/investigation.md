@@ -55,6 +55,10 @@ Before asking a single question, do your homework:
 - Check for existing docs, specs, or design files
 - Look at dependencies and their versions
 - Check `pipeline-state.json` if it exists
+- **Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
+  file (e.g. `graphify-out/GRAPH_REPORT.md`) for codebase context. Run `graphify query "…"`
+  / `graphify explain "…"` / `graphify path "A" "B"` (via Bash) to trace how the affected
+  area connects to the rest of the system — very useful for root-cause work.
 
 **Show the user you did your homework.** Summarize what you found:
 > "I've looked at the codebase. Here's what I see: [summary]. Let me ask some questions."
@@ -324,6 +328,10 @@ Every update MUST still validate against `../pipeline-state.schema.json`.
 - Location of output artifacts
 - Confidence level in root cause
 - Any open questions or risks
+
+**Print your work summary.** After the state update, Glob `**/scripts/summary.js` and
+run `node {path} investigation` via Bash (non-interactive — safe to execute), then
+include its colored output at the top of your handoff message.
 
 ---
 

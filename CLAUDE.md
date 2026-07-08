@@ -35,9 +35,16 @@ This repo is a **flat single-plugin layout**: the repo root *is* the plugin. It'
   - `references/testing/test-patterns.md`
   - `references/documentation/doc-templates.md`
 - **`commands/`** — **Slash commands** — `/start`, `/continue`, `/status`, `/review`, `/reset`. Each is a markdown file with YAML frontmatter defining the command.
+- **`scripts/`** — **Zero-dependency Node helper CLIs** (run via `node scripts/<x>.js`):
+  - `select-phases.js` — interactive colored phase picker (used by `/start` + the orchestrator).
+  - `summary.js` — pretty, colored, emoji **work-summary** renderer: `node scripts/summary.js <phase>` reads `pipeline-state.json` (+ parses the phase's artifact files) and prints a per-phase summary with a pipeline-progress footer. Each phase agent runs it at handoff. Flags: `--all`, `--cwd`, `--color=auto|always|never`, `--ascii`, `--no-artifacts`.
+  - `ensure-graphify.js` — **Graphify bootstrap** for the `code-graph` skill. Detects `graphify --version`; if missing, probes `uv`/`python3`/`pipx`, picks a method (prefers installing `uv` → `uv tool install graphifyy`), prints the plan and installs on confirmation. User-space only (no sudo). Flags: `--check` (detect only), `--dry-run`, `--yes`, `--method=uv|pipx|pip`, `--json`, `--color`.
+  - `ensure-context7.js` — **Context7 MCP bootstrap** (used by the orchestrator Preflight). Detects context7 via `claude mcp list`; if missing, adds it with `claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp` (http fallback; optional `--api-key`), on confirmation. Flags: `--check`, `--dry-run`, `--yes`, `--scope`, `--transport`, `--api-key`, `--json`, `--color`. Newly-added MCP servers load after Claude reconnects.
+  - `lib/` — shared modules: `render.js` (colors/badges/bars/header/footer + `PHASE_META` source of truth), `state.js` (locate/load state), `artifacts.js` (defensive markdown parsers), `phases/*.js` (7 per-phase renderers).
 - **`pipeline-state.schema.json`** — **Canonical JSON Schema (draft-07)** for `pipeline-state.json`. Every phase agent validates its state updates against this schema. Documents the verdict → status mapping.
-- **`skills/`** — The single orchestrator skill:
+- **`skills/`** — Two skills:
   - `skills/SKILL.md` — **Agent orchestrator** (`dev-pipeline`). Invokes the 7 phase agents via the Task tool, coordinates parallel code review, and manages schema-validated `pipeline-state.json`. Requires the plugin installed with agents available via the Task tool; if they are not, it stops and reports the limitation rather than running phases inline.
+  - `skills/code-graph/SKILL.md` — **`code-graph`** (standalone). Builds and queries a codebase knowledge graph with [Graphify](https://github.com/Graphify-Labs/graphify) (a local Python CLI, `graphifyy` on PyPI). Preflight ensures the Graphify CLI is installed — running `scripts/ensure-graphify.js` to install it if missing — then builds the graph and answers questions via `graphify query/explain/path`. Independent of the pipeline; named `code-graph` (not `graphify`) to avoid colliding with Graphify's own bundled `/graphify` skill.
 - `examples/` — Example artifacts: `pipeline-state.example.json`, `pipeline-state-investigation.example.json`, `plan.example.md`, `review.example.md`, `fix-plan.example.md`, `fix-test-plan.example.md`, `test-report.example.md`.
 - `TESTING.md` — **Testing guide**: test prompts per agent, output quality criteria, regression markers.
 

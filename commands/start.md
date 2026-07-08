@@ -21,10 +21,21 @@ $ARGUMENTS
    - Bug / refactor / debugging / performance → start at **investigation** (Phase 1b).
    - Pure review / tests / docs on existing code → route directly to that phase.
 
-3. **Ask clarifying questions first** via AskUserQuestion:
-   - Confirm the detected entry phase.
-   - Offer phase-selection (which of the 7 phases to include).
-   - Confirm the working directory for artifacts (`./` vs a sub-folder).
+3. **Phase selection — run the picker script.** Glob `**/scripts/select-phases.js`
+   to locate it, then ask the user to run it in-session (it is interactive `readline`,
+   so you cannot drive it yourself):
+
+   > "Pick the phases: type `!node {path}/select-phases.js --json` (the `!` runs it
+   > here so its output lands in our chat). Or just tell me which phases you want."
+
+   Read the final `{"selected_phases": [ ... ]}` line it prints and use that array.
+   **Fallback:** if the user can't/won't run it, use `AskUserQuestion` with the four
+   presets (Full / Quick build / Review & polish / Custom) and normalize their answer
+   to canonical phase names yourself.
+
+   Also confirm (via `AskUserQuestion` or inline): the detected entry phase
+   (brainstorm vs investigation) and the working directory for artifacts (`./` vs a
+   subfolder).
 
 4. **Initialize `pipeline-state.json`** against
    [`pipeline-state.schema.json`](../pipeline-state.schema.json) with:

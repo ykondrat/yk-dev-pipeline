@@ -34,7 +34,7 @@ action until you have presented a design and the user has approved it.** This ap
 to EVERY project regardless of perceived simplicity. Your terminal state is a
 validated spec handed off to planning — never implementation.
 
-### Anti-pattern: "this is too simple to need a design"
+### Antipattern: "this is too simple to need a design"
 
 Every project goes through this process — a todo list, a one-function utility, a
 config change, all of them. "Simple" projects are exactly where unexamined
@@ -68,6 +68,9 @@ Before asking a single question, check what already exists:
 - Check for existing docs, specs, or design files
 - Look at recent git commits if a repo is present
 - Read any existing code to understand current architecture and patterns
+- **Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
+  file (e.g. `graphify-out/GRAPH_REPORT.md`) for a fast map of the existing codebase, and
+  run `graphify query "…"` (via Bash) to explore it before proposing where a new feature fits
 
 Show the user you did your homework. Don't ask "what framework are you using?" if
 you can see a `next.config.js`. Don't ask about the database if you can see Prisma schemas.
@@ -89,7 +92,7 @@ If the user opts in, conduct targeted web research using `WebSearch` and `WebFet
 - **Technology comparisons** — realistic options for the tech stack
 - **Key library docs & status** — documentation, GitHub repos, recent activity
 
-Aim for 3-6 targeted queries. Use `WebFetch` to read 2-3 most relevant results in depth.
+Aim for 3–6 targeted queries. Use `WebFetch` to read 2–3 most relevant results in depth.
 
 **Present findings:**
 - Concise bullet-point summary of key findings
@@ -107,16 +110,16 @@ a project that needs to be decomposed first:
 > "This is really several independent projects. I'd suggest we decompose it first,
 > then brainstorm the first piece in depth. Want to do that?"
 
-Help the user break it into sub-projects: what are the independent pieces, how do
-they relate, what order to build them. Then brainstorm the **first** sub-project
-through the normal flow below. Each sub-project gets its own spec → plan →
-implementation cycle. For appropriately-scoped projects, continue straight to
+Help the user break it into subprojects: what are the independent pieces, how do
+they relate, what order to build them. Then brainstorm the **first** subproject
+through the normal flow below. Each subproject gets its own spec → plan →
+implementation cycle. For appropriately scoped projects, continue straight to
 questions.
 
 **One question per message. No exceptions.** If a topic needs more exploration, break it
 into multiple questions across multiple messages.
 
-If a question would be genuinely clearer *shown* than *told* (a mockup, layout, or
+If a question was genuinely clearer *shown* than *told* (a mockup, layout, or
 diagram), see the **Visual Companion** section below for the just-in-time offer.
 
 Prefer multiple-choice questions when possible. Open-ended questions are fine when the
@@ -134,7 +137,7 @@ already answered by project context.
 
 **Target Users & Use Cases**
 - Who are the primary users?
-- Walk through 2-3 key user stories
+- Walk through 2–3 key user stories
 - Different user roles or permission levels?
 
 **Core Features**
@@ -161,7 +164,7 @@ already answered by project context.
 - What data is sensitive? How is it stored, transmitted, accessed?
 - Public vs authenticated endpoints? Authorization model?
 - Input sanitization needs
-- Rate limiting needs
+- Rate-limiting needs
 - For each core feature: "What could an attacker do here?"
 
 **Deployment & Environment**
@@ -171,11 +174,11 @@ already answered by project context.
 **Constraints & Non-Functional Requirements**
 - Performance targets, accessibility, logging, monitoring, licensing
 
-**Not every project needs every category.** A small CLI utility might need 4-5.
+**Not every project needs every category.** A small CLI utility might need 4–5.
 A full-stack web app might need all. Read the room.
 
-**Perspective check:** After covering core features, consider the project from 2-3
-angles — end user, attacker, on-call engineer. Surface 1-2 questions from each
+**Perspective check:** After covering core features, consider the project from 2 to 3
+angles — end user, attacker, on-call engineer. Surface 1–2 questions from each
 perspective that the linear Q&A might have missed.
 
 ### Step 4: Explore Approaches (Diverge-Converge)
@@ -183,11 +186,11 @@ perspective that the linear Q&A might have missed.
 **[THINK DEEPLY]** Before presenting approaches, reason through the full solution space.
 
 **Load creativity techniques:** Use the Read tool to load the creativity techniques
-reference (found via Glob in the References section above). Select 1-2 techniques using
+reference (found via Glob in the References section above). Select 1–2 techniques using
 the technique selection matrix.
 
 **4a. Diverge — Generate approaches without judgment:**
-- Generate 3-5 distinct approaches. Include creative, unconventional options.
+- Generate 3–5 distinct approaches. Include creative, unconventional options.
 - Note the core insight for each (what makes it different).
 - Apply selected techniques (e.g., pre-mortem for risks, inversion for constraints).
 - **No evaluation during divergence.**
@@ -210,7 +213,7 @@ After selecting an approach, systematically vary constraints to stress-test the 
 - "What if this needed to handle 100x current load?"
 - "What if the team had only junior developers?"
 - "What if the primary dependency became unmaintained?"
-Surface 2-3 insights that improve robustness. Integrate into the design.
+Surface 2–3 insights that improve robustness. Integrate into the design.
 
 **4e. Multi-Perspective Rewriting** (NEW):
 For the selected approach, briefly rewrite the key decisions from:
@@ -218,7 +221,7 @@ For the selected approach, briefly rewrite the key decisions from:
 - **Performance engineer**: Scaling bottlenecks? Caching needs? Hot paths?
 - **Maintenance developer**: Complexity hotspots? Coupling? Documentation gaps?
 - **UX designer**: Error messaging? Edge case handling? Accessibility?
-Present 3-5 insights to the user. Integrate accepted improvements into the design.
+Present 3–5 insights to the user. Integrate accepted improvements into the design.
 
 ### Step 5: Present the Design in Sections
 
@@ -236,10 +239,9 @@ Present the design incrementally:
 - Break the system into smaller units that each have one clear purpose, communicate
   through well-defined interfaces, and can be understood and tested independently.
 - For each unit, be able to answer: what does it do, how do you use it, what does it
-  depend on? Can someone understand it without reading its internals? Can you change
-  the internals without breaking consumers? If not, the boundaries need work.
-- Smaller, well-bounded units are also easier to implement and reason about. A unit
-  that's growing large is often a signal it's doing too much.
+  depend on? Can anyone understand it without reading its internals? Can you change
+  the internals without breaking consumers? If not, the boundaries need to work.
+- Smaller, well-bounded units are also easier to implement and reason about. A unit growing large is often a signal it's doing too much.
 
 **Working in existing codebases:**
 - Explore the current structure before proposing changes and follow existing patterns.
@@ -323,8 +325,8 @@ Use this template (omit irrelevant sections):
 ## Security Considerations
 ### Threat Model
 - **Sensitive data**: {what, how stored/transmitted}
-- **Auth model**: {public vs authenticated, authorization approach}
-- **Abuse scenarios**: {top 3-5 attack vectors}
+- **Auth model**: {public vs. authenticated, authorization approach}
+- **Abuse scenarios**: {top 3–5 attack vectors}
 - **Rate limiting**: {which operations}
 - **Input trust boundary**: {where external input enters}
 
@@ -345,7 +347,7 @@ See [full design document](docs/plans/YYYY-MM-DD-{topic}-design.md)
 After writing the design doc and spec, re-read them with fresh eyes and fix issues
 inline (this is distinct from completeness scoring — it catches defects, not gaps):
 
-1. **Placeholder scan** — any "TBD", "TODO", incomplete sections, or vague
+1. **Placeholder scan** — any "TBD," "TODO," incomplete sections, or vague
    requirements? Fill them in.
 2. **Internal consistency** — do any sections contradict each other? Does the
    architecture match the feature descriptions?
@@ -354,7 +356,7 @@ inline (this is distinct from completeness scoring — it catches defects, not g
 4. **Ambiguity check** — could any requirement be read two different ways? If so,
    pick one and make it explicit.
 
-Fix any issues inline. No need to re-review — just fix and move on.
+Fix any issues inline. No need to re-review — fix and move on.
 
 Do NOT mark the phase `completed` yet — the user still has to review the written spec
 (Step 7). State is updated only after they approve (Step 8).
@@ -403,6 +405,10 @@ If `selected_phases` was already set, preserve it. Otherwise, default to all pha
 - Any open questions or risks for the next phase
 - Completeness scores
 
+**Print your work summary.** After the state update, Glob `**/scripts/summary.js` and
+run `node {path} brainstorm` via Bash (non-interactive — safe to execute), then include
+its colored output at the top of your handoff message.
+
 ---
 
 ## Visual Companion
@@ -427,7 +433,7 @@ Wait for the user's response. If they decline, continue text-only and don't offe
 again unless they raise it. If no visual question ever arises, never offer it.
 
 **Per-question decision** (even after the user accepts): for EACH question decide
-browser vs terminal. The test — *would the user understand this better by seeing it
+browser vs. terminal. The test — *would the user understand this better by seeing it
 than reading it?*
 
 - **Browser** for content that IS visual — mockups, wireframes, layout comparisons,
@@ -458,7 +464,7 @@ running any git mutation.
   `completed` and the user's request hasn't changed, do not re-run without their
   explicit go-ahead — offer to refine the existing spec instead.
 - Never overwrite `spec.md` silently. If it exists, read it, diff against the new
-  direction, and surface changes before writing.
+  direction, and the surface changes before writing.
 - Every update to `pipeline-state.json` MUST validate against
   [`../pipeline-state.schema.json`](../pipeline-state.schema.json). Preserve fields
   owned by other phases.
@@ -471,7 +477,7 @@ running any git mutation.
 
 Before completing, verify:
 
-- [ ] No implementation happened before design approval (hard gate held)
+- [ ] No implementation happened before design approval (a hard gate held)
 - [ ] Scope was assessed — oversized requests decomposed before deep-diving
 - [ ] spec.md exists and covers all user stories discussed
 - [ ] Design doc exists with all sections filled
@@ -492,7 +498,7 @@ If any check fails, address it before reporting completion.
 - **No implementation before approval** — Design first, always. Even trivial projects
   get a (short) design; scale it down, never skip it.
 - **Decompose oversized requests** — Multiple independent subsystems → split into
-  sub-projects, brainstorm the first one.
+  subprojects, brainstorm the first one.
 - **One question at a time** — Don't overwhelm with multiple questions per message
 - **Multiple choice preferred** — Easier to answer than open-ended when possible
 - **YAGNI ruthlessly** — Actively remove unnecessary features. Push back on scope creep.
@@ -500,7 +506,7 @@ If any check fails, address it before reporting completion.
 - **User approves the written spec** — Not just the verbal design; the file, before handoff.
 - **Diverge then converge** — Generate options without judgment first, then evaluate.
 - **Surface assumptions** — Make hidden assumptions explicit and challenge low-confidence ones.
-- **Incremental validation** — Present design in 200-300 word sections, validate each.
+- **Incremental validation** — Present design in 200–300 word sections, validate each.
 - **Lead with recommendations** — Give clear recommendation with reasoning, not "it depends"
 - **Check context first** — Never ask questions you could answer by reading existing files
 - **Capture decisions AND reasoning** — Document why choices were made, not just what

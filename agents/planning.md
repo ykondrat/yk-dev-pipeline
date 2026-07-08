@@ -7,7 +7,7 @@ description: >
   Proactively use when user says: "plan this", "break this into tasks", "create a plan",
   "task breakdown", "planning phase".
 model: sonnet
-tools: Read, Grep, Glob, Write, Edit
+tools: Read, Grep, Glob, Bash, Write, Edit
 effort: high
 maxTurns: 30
 memory: project
@@ -49,6 +49,10 @@ Read them with the Read tool. They help inform decisions about architecture and 
 Before doing anything:
 
 - Read `pipeline-state.json` to confirm brainstorm or investigation is complete
+- **Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
+  file (e.g. `graphify-out/GRAPH_REPORT.md`) for codebase context — architecture,
+  dependencies, key entities. You can also run `graphify query "…"` / `graphify explain "…"`
+  (via Bash) to explore the graph when planning changes to existing code.
 - Read `spec.md` — the condensed spec summary
 - Read the full design doc or investigation report (path is in `pipeline-state.json`
   outputs) — this contains detailed architecture decisions, trade-offs, user stories,
@@ -327,6 +331,10 @@ Only an explicit approval closes this gate — silence is not approval.
 - Critical path length
 - Key risks or concerns
 - Location of plan.md
+
+**Print your work summary.** After the state update, Glob `**/scripts/summary.js` and
+run `node {path} planning` via Bash (non-interactive — safe to execute), then include
+its colored output at the top of your handoff message.
 
 ---
 

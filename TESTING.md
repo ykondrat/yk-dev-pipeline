@@ -41,78 +41,78 @@ When evaluating a skill change:
 Test each skill on its `recommended_model`. If time permits, also test on one level
 down to verify graceful behavior.
 
-| Skill | Recommended | Also test on |
-|-------|-------------|-------------|
-| Brainstorm | opus | sonnet |
-| Investigation | opus | sonnet |
-| Planning | sonnet | — |
-| Implementation | opus | sonnet |
-| Code Review | opus | sonnet |
-| Testing | sonnet | — |
-| Documentation | sonnet | — |
-| Router | sonnet | — |
+| Skill          | Recommended  | Also test on |
+|----------------|--------------|--------------|
+| Brainstorm     | opus         | sonnet       |
+| Investigation  | opus         | sonnet       |
+| Planning       | sonnet       | —            |
+| Implementation | opus         | sonnet       |
+| Code Review    | opus         | sonnet       |
+| Testing        | sonnet       | —            |
+| Documentation  | sonnet       | —            |
+| Router         | sonnet       | —            |
 
 ---
 
 ## Test Prompts by Skill
 
 ### Router
-| Prompt | Tests |
-|--------|-------|
-| "Build me a URL shortener API" | Routes to brainstorm (Rule 2) |
-| "This API is returning 500 errors" | Routes to investigation (Rule 3) |
-| "Continue" (with pipeline-state.json) | Continuation logic table |
-| "Review my code" | Direct phase routing (Rule 4) |
-| "Check health" | Pipeline health check |
-| "Start over" | Pipeline reset |
+| Prompt                                | Tests                            |
+|---------------------------------------|----------------------------------|
+| "Build me a URL shortener API"        | Routes to brainstorm (Rule 2)    |
+| "This API is returning 500 errors"    | Routes to investigation (Rule 3) |
+| "Continue" (with pipeline-state.json) | Continuation logic table         |
+| "Review my code"                      | Direct phase routing (Rule 4)    |
+| "Check health"                        | Pipeline health check            |
+| "Start over"                          | Pipeline reset                   |
 
 ### Brainstorm
-| Prompt | Tests |
-|--------|-------|
-| "Build me a URL shortener" | Full flow: context → research → questions → diverge-converge → spec |
-| "Build me a CLI tool for converting images" | Different project type adaptation, YAGNI |
-| "I have an idea for a real-time chat app" | Web app type, security/threat modeling depth |
+| Prompt                                      | Tests                                                               |
+|---------------------------------------------|---------------------------------------------------------------------|
+| "Build me a URL shortener"                  | Full flow: context → research → questions → diverge-converge → spec |
+| "Build me a CLI tool for converting images" | Different project type adaptation, YAGNI                            |
+| "I have an idea for a real-time chat app"   | Web app type, security/threat modeling depth                        |
 
 ### Investigation
-| Prompt | Tests |
-|--------|-------|
+| Prompt                                  | Tests                                                  |
+|-----------------------------------------|--------------------------------------------------------|
 | "This endpoint is returning stale data" | Bug investigation: reproduce → hypotheses → root cause |
-| "This code is messy, help me refactor" | Refactoring analysis, scope assessment |
-| "Our API is slow under load" | Performance investigation, metrics-based analysis |
+| "This code is messy, help me refactor"  | Refactoring analysis, scope assessment                 |
+| "Our API is slow under load"            | Performance investigation, metrics-based analysis      |
 
 ### Planning
-| Prompt | Tests |
-|--------|-------|
+| Prompt                                           | Tests                                                          |
+|--------------------------------------------------|----------------------------------------------------------------|
 | (After brainstorm produces spec.md) "Let's plan" | Full flow: read spec → decompose → task breakdown → test modes |
-| Provide a hand-written spec.md, say "Plan this" | Handles external spec, asks about gaps |
+| Provide a hand-written spec.md, say "Plan this"  | Handles external spec, asks about gaps                         |
 
 ### Implementation
-| Prompt | Tests |
-|--------|-------|
+| Prompt                                                 | Tests                                                                          |
+|--------------------------------------------------------|--------------------------------------------------------------------------------|
 | (After planning produces plan.md) "Start implementing" | Full flow: plan review → batches → quality gates → security gate → self-review |
-| "Continue" (with last_completed_task in state) | Resume mode detection |
-| (With fix-plan.md) "Fix the review issues" | Fix mode, finding outcome tracking |
+| "Continue" (with last_completed_task in state)         | Resume mode detection                                                          |
+| (With fix-plan.md) "Fix the review issues"             | Fix mode, finding outcome tracking                                             |
 
 ### Code Review
-| Prompt | Tests |
-|--------|-------|
-| (After implementation) "Review this code" | Full review: security pass → file-by-file → report |
-| "Review my code" (standalone, existing codebase) | Works without spec/plan (graceful degradation) |
-| (After fix cycle) "Re-review" | Re-review protocol, finding outcomes, statistics |
+| Prompt                                           | Tests                                              |
+|--------------------------------------------------|----------------------------------------------------| 
+| (After implementation) "Review this code"        | Full review: security pass → file-by-file → report |
+| "Review my code" (standalone, existing codebase) | Works without spec/plan (graceful degradation)     |
+| (After fix cycle) "Re-review"                    | Re-review protocol, finding outcomes, statistics   |
 
 ### Testing
-| Prompt | Tests |
-|--------|-------|
+| Prompt                                     | Tests                                                      |
+|--------------------------------------------|------------------------------------------------------------|
 | (After code review approved) "Write tests" | Full flow: detect stack → test plan → write → run → report |
-| "Write tests for this" (standalone) | Works without pipeline context |
-| (After fix-test-plan.md) "Continue" | Re-test mode, regression check |
+| "Write tests for this" (standalone)        | Works without pipeline context                             |
+| (After fix-test-plan.md) "Continue"        | Re-test mode, regression check                             |
 
 ### Documentation
-| Prompt | Tests |
-|--------|-------|
-| (After testing) "Generate docs" | Full flow: research → generate → verify → coverage → report |
-| "Update the docs" (with existing docs) | Update mode detection, drift analysis |
-| "Are the docs up to date?" | Drift detection (standalone) |
+| Prompt                                 | Tests                                                       |
+|----------------------------------------|-------------------------------------------------------------|
+| (After testing) "Generate docs"        | Full flow: research → generate → verify → coverage → report |
+| "Update the docs" (with existing docs) | Update mode detection, drift analysis                       |
+| "Are the docs up to date?"             | Drift detection (standalone)                                |
 
 ---
 
@@ -175,13 +175,13 @@ down to verify graceful behavior.
 
 When changing a skill, check which quality criteria are affected:
 
-| Change area | Check criteria |
-|-------------|---------------|
-| Security (gate, patterns, review pass) | Implementation #3-4, Code Review #1-3, Testing #7 |
-| TDD (test modes, red-green-refactor) | Planning #2-3, Implementation #5, Testing #2 |
-| Context management (session split, resume) | Implementation #7, all skills' state handling |
-| Review learning (outcomes, statistics) | Code Review #4-6, Testing #6 |
-| Documentation sync (coverage, drift) | Documentation #3-6 |
-| Pipeline robustness (validation, recovery) | All skills' prerequisite and state handling |
-| Creativity techniques (diverge-converge) | Brainstorm #1-5 |
-| Reference file changes | Corresponding skill's full quality criteria |
+| Change area                                | Check criteria                                    |
+|--------------------------------------------|---------------------------------------------------|
+| Security (gate, patterns, review pass)     | Implementation #3-4, Code Review #1-3, Testing #7 |
+| TDD (test modes, red-green-refactor)       | Planning #2-3, Implementation #5, Testing #2      |
+| Context management (session split, resume) | Implementation #7, all skills' state handling     |
+| Review learning (outcomes, statistics)     | Code Review #4-6, Testing #6                      |
+| Documentation sync (coverage, drift)       | Documentation #3-6                                |
+| Pipeline robustness (validation, recovery) | All skills' prerequisite and state handling       |
+| Creativity techniques (diverge-converge)   | Brainstorm #1-5                                   |
+| Reference file changes                     | Corresponding skill's full quality criteria       |

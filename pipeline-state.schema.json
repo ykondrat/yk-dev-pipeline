@@ -31,6 +31,22 @@
       "type": "boolean",
       "description": "Whether code review was/should be run as three parallel focus agents (security/quality/compliance) rather than a single full review. Orchestrator hint."
     },
+    "code_graph": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Set when a Graphify code graph was built during preflight (via the code-graph skill). Agents may read `report` for codebase context.",
+      "properties": {
+        "report": {
+          "type": "string",
+          "description": "Path to the generated GRAPH_REPORT.md (e.g. graphify-out/GRAPH_REPORT.md)."
+        },
+        "built_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 timestamp when the graph was built."
+        }
+      }
+    },
     "selected_phases": {
       "type": "array",
       "items": {
