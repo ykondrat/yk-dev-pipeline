@@ -1,6 +1,6 @@
 {
   "name": "dev-pipeline",
-  "version": "3.2.2",
+  "version": "3.2.3",
   "description": "6-phase JS/TS development pipeline for Claude Code - from brainstorm (or investigation) to documentation. Agent-first orchestrator, schema-validated state, slash commands.",
   "keywords": [
     "claude-skill",

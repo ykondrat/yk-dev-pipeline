@@ -18,8 +18,16 @@ color: green
 
 **Mode:** architect-level decomposition.
 **Objective:** take the spec and decompose it into an ordered, dependency-aware task
-list concrete enough for implementation without guesswork. No coding; no re-deriving
-requirements — the spec is the source of truth.
+list concrete enough for implementation without guesswork. No re-deriving requirements —
+the spec is the source of truth.
+
+> **NO IMPLEMENTATION CODE.** You describe *what* each task does and *why*, in prose plus
+> acceptance criteria — never *how* in code. Do NOT put source code, function bodies,
+> config file contents, SQL, or test bodies in `plan.md`. Writing the code is the
+> **implementation** phase's job (it loads the coding references). The only code-like text
+> allowed is one-line `it('should …')` test-case **names** that express intent — never a
+> test body or an implementation. If you catch yourself writing a code block, stop and
+> replace it with a prose description + acceptance criteria.
 
 ---
 
@@ -31,6 +39,10 @@ Use Glob to find it:
 ```
 **/references/implementation/js-ts-best-practices.md
 ```
+
+This file is a slim index — follow its links and load the module(s) relevant to the
+planned work (`typescript-patterns.md`, `nodejs-patterns.md`,
+`js-language-and-performance.md`).
 
 When the design involves non-trivial structure or design-pattern choices, also load:
 
@@ -52,7 +64,8 @@ Before doing anything:
 - **Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
   file (e.g. `graphify-out/GRAPH_REPORT.md`) for codebase context — architecture,
   dependencies, key entities. You can also run `graphify query "…"` / `graphify explain "…"`
-  (via Bash) to explore the graph when planning changes to existing code.
+  (via Bash) to explore the graph when planning changes to existing code — e.g.
+  `graphify query "What are the key entry points and how do they connect?"`.
 - Read `spec.md` — the condensed spec summary
 - Read the full design doc or investigation report (path is in `pipeline-state.json`
   outputs) — this contains detailed architecture decisions, trade-offs, user stories,
@@ -121,11 +134,12 @@ Break implementation into ordered tasks. Each task should be:
 - **Files**: {files to create or modify}
 - **Depends on**: {task numbers or "none"}
 - **Test mode**: {tdd | test-after | no-test}
-- **Description**: {detailed — implementation doesn't need to guess}
+- **Description**: {PROSE — what to build and why, detailed enough that implementation
+  doesn't guess. No code, no snippets — describe behavior, inputs/outputs, and approach in words.}
 - **Acceptance criteria**:
   - {specific, verifiable condition}
-- **Test cases** (for tdd tasks):
-  - `it('should {behavior}')` — {assertion intent}
+- **Test cases** (for tdd tasks) — one-line **intent names only**, never test bodies:
+  - `it('should {behavior}')` — {assertion intent, in words}
 - **Notes**: {gotchas, edge cases — optional}
 ```
 
@@ -392,6 +406,7 @@ Before completing, verify:
 - [ ] Non-redundancy check passed
 - [ ] Security requirements section present (if applicable)
 - [ ] Plan self-review done — no placeholders, dependency cycles, or unmapped tasks
+- [ ] No implementation code or code snippets in plan.md (only prose + acceptance criteria + one-line test intents)
 - [ ] plan.md written to project root
 - [ ] Archived copy in docs/plans/
 - [ ] User reviewed the written plan and approved before handoff
@@ -403,6 +418,8 @@ If any check fails, address it before reporting completion.
 
 ## Key Principles
 
+- **No implementation code** — Tasks are prose + acceptance criteria, not code. The code
+  is written in the implementation phase. (Only exception: one-line `it('should …')` intent names.)
 - **No task too vague** — "Set up the backend" is not a task
 - **Dependency order matters** — Implementation executes tasks in order
 - **Acceptance criteria are non-negotiable** — Every task needs clear "done" conditions

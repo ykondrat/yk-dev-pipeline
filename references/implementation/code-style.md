@@ -1,5 +1,8 @@
 # JavaScript Code Style
 
+
+> **When to load:** Mandatory for every implementation run — load this for any JS/TS work; it governs formatting, naming, best practices, and V8-friendly optimizations.
+
 Use following conventions for JavaScript and TypeScript code. Load this for any JS/TS
 work — it governs formatting, naming, best practices, and V8-friendly optimizations,
 and is enforced with ESLint (`eslint-config-metarhia`) + Prettier.

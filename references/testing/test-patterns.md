@@ -1,7 +1,19 @@
 # Test Writing Patterns & Standards
 
-Deep reference for test structure, naming, factories, mocking, assertions, test types,
-anti-patterns, and special cases. Loaded by the testing skill on demand.
+> **When to load:** Loaded on demand by the testing agent, and by the implementation agent when writing tests. The mechanics of testing: structure, naming, factories, mocking, assertions, test types, anti-patterns, and special cases.
+> **See also:** [test-driven-development.md](test-driven-development.md) — the discipline/methodology (write the test first, watch it fail). [testing-anti-patterns.md](testing-anti-patterns.md) — red flags to avoid when writing tests and mocks.
+
+## Table of Contents
+
+- [Vitest — Framework Reference](#vitest--framework-reference)
+- [Test Structure](#test-structure)
+- [Naming Convention](#naming-convention)
+- [Test Factories](#test-factories)
+- [Mocking Rules](#mocking-rules)
+- [Assertion Quality](#assertion-quality)
+- [Test Types — Detailed](#test-types--detailed)
+- [Test Anti-Patterns to Avoid](#test-anti-patterns-to-avoid)
+- [Handling Special Cases](#handling-special-cases)
 
 ---
 

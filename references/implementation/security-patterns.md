@@ -1,5 +1,8 @@
 # Security Patterns for JS/TS Applications
 
+> **When to load:** Loaded by the implementation agent when building anything with HTTP endpoints, user-facing input, authentication, or sensitive data handling. The code-review agent also consults it during security review.
+> **See also:** [implementation-standards.md](implementation-standards.md) — the condensed Security Deep Review checklist; this file is the deep reference behind it.
+
 Comprehensive security reference organized around OWASP Top 10 (2021). Load this when
 building any application with HTTP endpoints, user-facing input, authentication, or
 sensitive data handling. Each section explains the *threat*, the *pattern to follow*,
@@ -21,6 +24,7 @@ and *code examples*.
 10. [Supply Chain Security](#10-supply-chain-security)
 11. [Cryptography & Secrets](#11-cryptography--secrets)
 12. [Logging & Error Disclosure](#12-logging--error-disclosure)
+13. [Security Decision Checklist](#security-decision-checklist)
 
 ---
 

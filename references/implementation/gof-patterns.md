@@ -1,5 +1,7 @@
 # GoF Patterns
 
+> **When to load:** Loaded by the implementation agent for design/architecture tasks — choosing between creational/structural approaches, or checking a pattern is applied without over-engineering.
+
 Reference for Gang-of-Four design patterns in idiomatic JS/TS. Load this when making
 architecture or design decisions — choosing between creational/structural approaches,
 or reviewing whether a pattern is applied correctly and without over-engineering.
@@ -20,8 +22,8 @@ or reviewing whether a pattern is applied correctly and without over-engineering
 
 ## Table of Contents
 
-- Creational patterns: [Abstract factory](#abstract-factory), [Builder](#builder), [Factory](#factory), [Factory Method](#factory-method), [Prototype](#prototype), [Flyweight](#flyweight), [Singleton](#singleton), [Object Pool](#object-pool)
-- Structural patterns: [Adapter](#adapter), [Wrapper](#wrapper), [Boxing](#boxing), [Decorator](#decorator), [Proxy](#proxy), [Bridge](#bridge), [Composite](#composite), [Facade](#facade), [Context](#context)
+- [Creational patterns](#creational-patterns): [Abstract factory](#abstract-factory), [Builder](#builder), [Factory](#factory), [Factory Method](#factory-method), [Prototype](#prototype), [Flyweight](#flyweight), [Singleton](#singleton), [Object Pool](#object-pool)
+- [Structural patterns](#structural-patterns): [Adapter](#adapter), [Wrapper](#wrapper), [Boxing](#boxing), [Decorator](#decorator), [Proxy](#proxy), [Bridge](#bridge), [Composite](#composite), [Facade](#facade), [Context](#context)
 
 ---
 

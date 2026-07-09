@@ -12,7 +12,7 @@ into every agent.
 
 | Field              | Enforced by                 | Purpose                                                  | Notes                                                                       |
 |--------------------|-----------------------------|----------------------------------------------------------|-----------------------------------------------------------------------------|
-| `name`             | Claude Code                 | Unique agent id; used with the Task tool                 | Must match the filename (without `.md`).                                    |
+| `name`             | Claude Code                 <br/>| Unique agent id; used with the Task tool                 | Must match the filename (without `.md`).                                    |
 | `description`      | Claude Code                 | Routing/selection hint for the router + proactive use    | Keep under ~400 characters.                                                 |
 | `model`            | Claude Code / SDK           | Which Claude model to run the agent on                   | Values: `opus`, `sonnet`, `haiku`.                                          |
 | `tools`            | Claude Code / SDK           | Allowlist of tools the agent may call                    | Everything else is denied.                                                  |
@@ -21,6 +21,27 @@ into every agent.
 | `effort`           | dev-pipeline (advisory)         | Convention — hints at "try hard"                         | Not read by the SDK today. Kept for future tuning and documentation.        |
 | `maxTurns`         | Agent SDK (where supported) | Hard cap on back-and-forth turns before the agent yields | Honored by the SDK programmatic runner; ignored by older CLI invocations.   |
 | `memory`           | dev-pipeline (advisory)         | Convention — scope hint ("project", "session", "none")   | Not read by the SDK today. Used by docs + future memory layer.              |
+
+## Model & effort rationale
+
+Model assignments are a deliberate cost/latency/reasoning trade-off, not
+historical accident:
+
+- **Opus** — phases where the hard part is open-ended reasoning: `brainstorm`
+  (divergent exploration), `investigation` (root-cause inference from partial
+  evidence), `implementation` (multi-file code synthesis), `code-review`
+  (judgment calls on severity and correctness). Getting these wrong is
+  expensive downstream, so the stronger model pays for itself.
+- **Sonnet** — phases whose output is strongly structured by their inputs:
+  `planning` (transforms an approved spec into a task DAG), `testing`
+  (executes and reports against a plan), `documentation` (extracts and
+  fills templates). Cheaper and faster with no meaningful quality loss.
+
+`effort` follows the same logic: every agent is `high` except
+`documentation`, which is `medium` — it is extraction + template-filling,
+not design work, so a lower "try hard" hint keeps it fast. If you add a new
+agent, pick the model by asking "does this phase create new decisions, or
+reshape existing ones?" — new decisions → opus, reshaping → sonnet.
 
 ## Rule of thumb
 

@@ -11,4 +11,7 @@ Thumbs.db
 # Archive files generated during development
 *.zip
 
+# Generated code graph (rebuild locally via the code-graph skill)
+graphify-out/
+
 /docs

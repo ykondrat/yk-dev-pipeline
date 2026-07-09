@@ -20,7 +20,7 @@
     "version": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$",
-      "description": "Schema version. Current: 3.0."
+      "description": "Schema version. Current: 3.2.3."
     },
     "orchestration_mode": {
       "type": "string",
@@ -30,6 +30,10 @@
     "parallel_review": {
       "type": "boolean",
       "description": "Whether code review was/should be run as three parallel focus agents (security/quality/compliance) rather than a single full review. Orchestrator hint."
+    },
+    "tdd": {
+      "type": "boolean",
+      "description": "Whether the user opted into strict TDD for the implementation phase. When true, the implementation agent follows references/testing/test-driven-development.md test-first (Red-Green-Refactor) for every production-logic task, overriding the plan's per-task test modes."
     },
     "code_graph": {
       "type": "object",

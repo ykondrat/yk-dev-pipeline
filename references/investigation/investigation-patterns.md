@@ -1,8 +1,17 @@
 # Investigation Patterns Reference
 
-This reference is loaded during Step 3 of the investigation skill. It provides systematic
-approaches for debugging, root cause analysis, refactoring assessment, and performance
-investigation in JavaScript/TypeScript projects.
+> **When to load:** Loaded by the investigation agent during Step 3. Provides systematic approaches for debugging, root cause analysis, refactoring assessment, and performance investigation in JavaScript/TypeScript projects.
+
+## Table of Contents
+
+- [Bug Investigation Workflow](#bug-investigation-workflow)
+- [Debugging Strategies](#debugging-strategies)
+- [Common Root Cause Categories](#common-root-cause-categories)
+- [Refactoring Analysis](#refactoring-analysis)
+- [Performance Investigation](#performance-investigation)
+- [Dependency & Security Audit](#dependency--security-audit)
+- [Evidence Documentation Patterns](#evidence-documentation-patterns)
+- [Investigation Anti-Patterns](#investigation-anti-patterns)
 
 ---
 
@@ -10,7 +19,7 @@ investigation in JavaScript/TypeScript projects.
 
 Follow this cycle until the root cause is confirmed:
 
-```
+```text
 Reproduce → Isolate → Trace → Hypothesize → Verify → Document
     ↑                                           |
     └───────────── (if hypothesis wrong) ───────┘
@@ -57,7 +66,7 @@ Follow the execution path step by step:
 - Note every data transformation
 - Document the path with `file:line` references
 
-```
+```text
 Request flow for POST /api/users:
 1. src/routes/users.ts:15 — Route handler receives request
 2. src/routes/users.ts:18 — Calls validateUserInput(body)
@@ -171,7 +180,7 @@ When analyzing a stack trace:
 3. **Read the call chain** — understand how execution got there
 4. **Check the bottom** — what initiated this call chain (HTTP request, timer, event)
 
-```
+```text
 Error: Cannot read property 'name' of undefined
     at formatUser (src/formatters/user.ts:15:23)        ← Bug is here
     at processUsers (src/services/user.ts:42:12)        ← Called from here
@@ -521,7 +530,7 @@ npx npm-check-updates           # Show available updates
 
 Always use this format for referencing code:
 
-```
+```text
 src/api/routes.ts:42           — Single line
 src/api/routes.ts:42-58        — Line range
 src/api/routes.ts:42 (handler) — Line with context
@@ -531,7 +540,7 @@ src/api/routes.ts:42 (handler) — Line with context
 
 When tracing how data moves through the system:
 
-```
+```text
 Input: POST /api/orders { items: [...], userId: "abc" }
   → src/routes/orders.ts:15     validateRequest(body)
   → src/validation/order.ts:8   checks items array ← MISSING: empty array check
@@ -544,7 +553,7 @@ Input: POST /api/orders { items: [...], userId: "abc" }
 
 For intermittent issues, document the timeline:
 
-```
+```text
 Timeline:
 - 2026-02-20 14:00 — Deploy v2.3.1 (includes dependency update)
 - 2026-02-20 14:15 — First error report from monitoring

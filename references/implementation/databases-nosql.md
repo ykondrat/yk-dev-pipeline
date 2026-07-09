@@ -1,5 +1,7 @@
 # NoSQL Databases — MongoDB & DynamoDB
 
+> **When to load:** Loaded by the implementation agent when the project uses MongoDB or DynamoDB.
+
 Best practices for working with document and key-value databases in Node.js/TypeScript.
 Covers both ODM/ORM (Mongoose, Dynamoose) and raw driver (mongodb, @aws-sdk/client-dynamodb) patterns.
 

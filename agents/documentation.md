@@ -67,7 +67,8 @@ Adjust tone, detail level, and emphasis accordingly.
 **Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
 file (e.g. `graphify-out/GRAPH_REPORT.md`) first for a structural overview — entry points,
 modules, dependencies. You can also run `graphify query "…"` / `graphify explain "…"` (via
-Bash) to explore. Then systematically catalog:
+Bash) to explore — e.g. `graphify query "What are the public entry points and exported
+APIs?"` to seed the API reference. Then systematically catalog:
 
 - **Entry points**: HTTP handlers, CLI commands, event listeners, exports
 - **Data models**: Types, schemas, database tables, DTOs

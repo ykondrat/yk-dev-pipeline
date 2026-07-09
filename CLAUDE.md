@@ -31,8 +31,8 @@ This repo is a **flat single-plugin layout**: the repo root *is* the plugin. It'
   - `references/brainstorm/creativity-techniques.md`
   - `references/investigation/investigation-patterns.md`
   - `references/implementation/` — 13 files (clean-code, js-ts, standards, error-handling, code-style, data-structures, gof-patterns, security, databases, frameworks)
-  - `references/code-review/review-checklists.md`
-  - `references/testing/test-patterns.md`
+  - `references/code-review/` — 4 files: `review-checklists.md`, `reviewer-guidelines.md` (senior-reviewer method: calibration, read-only git-range, verdict), `review-reception.md` (handling feedback on a review — verify, push back, no performative agreement), `requesting-review.md`
+  - `references/testing/` — 3 files: `test-patterns.md`, `test-driven-development.md` (strict TDD methodology — loaded by implementation when `tdd` mode is on), `testing-anti-patterns.md`
   - `references/documentation/doc-templates.md`
 - **`commands/`** — **Slash commands** — `/start`, `/continue`, `/status`, `/review`, `/reset`. Each is a markdown file with YAML frontmatter defining the command.
 - **`scripts/`** — **Zero-dependency Node helper CLIs** (run via `node scripts/<x>.js`):
@@ -82,7 +82,8 @@ See `TESTING.md` for the full testing guide.
 - **Artifact chaining** — each phase produces files the next reads (spec.md → plan.md → code → review.md → test-report.md → docs)
 - **Fix plan files** — code review produces `fix-plan.md`, testing produces `fix-test-plan.md`
 - **Failure recovery loops** — code review/testing can block → implementation → re-review/re-test
-- **Pipeline state** tracked in `pipeline-state.json` (v3.0 adds `version`, `orchestration_mode`, `agent_results`)
+- **Pipeline state** tracked in `pipeline-state.json` (v3.0 adds `version`, `orchestration_mode`, `agent_results`; later: `code_graph`, `tdd`)
+- **TDD opt-in** — the orchestrator asks "use strict TDD?" before the implementation phase and stores `tdd` (boolean) in state. When true, the implementation agent follows `references/testing/test-driven-development.md` test-first for all production-logic tasks, overriding the plan's per-task test modes.
 - **Review severity levels**: 🔴 Critical, 🟡 Major, 🔵 Minor, ⚪ Nitpick
 - **Self-verification gates** — every agent verifies its own output before completing
 - **Per-agent improvements** — brainstorm: constraint exploration, multi-perspective; investigation: git bisect, hypothesis matrix; planning: task DAG, solvability; implementation: incremental execution, scaffolding-first; code-review: confidence scoring, trajectory analysis; testing: mutation testing, property-based; documentation: ADR automation, living docs

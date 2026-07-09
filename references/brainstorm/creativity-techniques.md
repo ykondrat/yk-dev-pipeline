@@ -1,9 +1,15 @@
 # Brainstorm Creativity Techniques
 
-Reference material for the brainstorm skill. These techniques surface non-obvious
-requirements, challenge assumptions, and prevent premature convergence on a solution.
+> **When to load:** Loaded by the brainstorm agent when Step 4 (Explore Approaches) instructs it to. These techniques surface non-obvious requirements, challenge assumptions, and prevent premature convergence on a solution.
 
-**Load this file when Step 4 (Explore Approaches) instructs you to.**
+## Table of Contents
+
+- [Technique Selection Matrix](#technique-selection-matrix)
+- [Pre-Mortem](#pre-mortem)
+- [Inversion](#inversion)
+- [Stakeholder Role-Play](#stakeholder-role-play)
+- [Assumption Surfacing](#assumption-surfacing)
+- [Diverge-Converge Process](#diverge-converge-process)
 
 ---
 

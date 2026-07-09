@@ -58,7 +58,9 @@ Before asking a single question, do your homework:
 - **Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
   file (e.g. `graphify-out/GRAPH_REPORT.md`) for codebase context. Run `graphify query "…"`
   / `graphify explain "…"` / `graphify path "A" "B"` (via Bash) to trace how the affected
-  area connects to the rest of the system — very useful for root-cause work.
+  area connects to the rest of the system — very useful for root-cause work. E.g.
+  `graphify query "What calls the failing function and what state does it depend on?"`
+  or `graphify path "request handler" "database layer"`.
 
 **Show the user you did your homework.** Summarize what you found:
 > "I've looked at the codebase. Here's what I see: [summary]. Let me ask some questions."
@@ -339,7 +341,9 @@ include its colored output at the top of your handoff message.
 
 **Read-only enforcement:**
 - Your `tools` list excludes `Edit`. You CANNOT modify source code — do not
-  attempt to, even by piping through Bash. Use `Write` ONLY for producing
+  attempt to, even through Bash: no `>` / `>>` redirection into files, no `tee`,
+  no `sed -i`, no `mv`/`cp` over existing sources, nor any other shell command
+  that writes or mutates project files. Use `Write` ONLY for producing
   analysis artifacts (investigation report, `spec.md` for the fix).
 
 **Git safety — DO NOT:**

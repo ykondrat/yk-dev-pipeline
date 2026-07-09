@@ -1,8 +1,19 @@
 # Clean Code Principles for JS/TS Implementation
 
-Based on Robert C. Martin's "Clean Code". These principles apply to every file you write
-during implementation. The SKILL.md code quality standards are the checklist — this
-reference explains the *why* and *how* behind each standard.
+> **When to load:** Mandatory for every implementation run — the implementation agent loads this at the start and applies these principles to every file it writes. Based on Robert C. Martin's "Clean Code".
+> **See also:** [implementation-standards.md](implementation-standards.md) — the condensed, actionable checklist; this reference explains the *why* and *how* behind each standard.
+
+## Table of Contents
+
+- [1. Meaningful Names](#1-meaningful-names)
+- [2. Functions](#2-functions)
+- [3. Comments](#3-comments)
+- [4. Error Handling](#4-error-handling)
+- [5. Classes and Modules](#5-classes-and-modules)
+- [6. Boundaries](#6-boundaries)
+- [7. Formatting](#7-formatting)
+- [8. Four Rules of Simple Design (Kent Beck)](#8-four-rules-of-simple-design-kent-beck)
+- [9. Code Smells Quick Reference](#9-code-smells-quick-reference)
 
 ---
 

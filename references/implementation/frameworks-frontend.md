@@ -1,7 +1,21 @@
 # Frontend Framework Patterns — Deep Reference
 
+> **When to load:** Loaded by the implementation agent when the project includes a frontend or full-stack application using React, Next.js (App Router), or Vue 3.
+> **See also:** [frameworks-web.md](frameworks-web.md) — backend framework patterns (Express, Fastify, Hono, Next.js API routes).
+
 Frontend patterns for React, Next.js (App Router), Vue 3, and state management.
 Load this reference when the project includes a frontend or full-stack application.
+
+## Table of Contents
+
+- [1. React — Component Patterns](#1-react--component-patterns)
+- [2. React — Hook Patterns](#2-react--hook-patterns)
+- [3. React — Form Patterns](#3-react--form-patterns)
+- [4. Next.js App Router — Frontend Patterns](#4-nextjs-app-router--frontend-patterns)
+- [5. Vue 3 — Composition API Patterns](#5-vue-3--composition-api-patterns)
+- [6. State Management](#6-state-management)
+- [7. Testing Frontend Components](#7-testing-frontend-components)
+- [8. Accessibility Checklist for Frontend](#8-accessibility-checklist-for-frontend)
 
 ---
 

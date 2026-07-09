@@ -58,6 +58,11 @@ const useColor = !process.env.NO_COLOR && stdout.isTTY;
 const paint = (open, close) => (text) =>
   useColor ? `\x1b[${open}m${text}\x1b[${close}m` : text;
 
+// orange/purple have no 8-color SGR code — use 256-color when the terminal
+// supports it, otherwise fall back to the nearest 8-color approximation.
+const has256 =
+  Boolean(process.env.COLORTERM) || /-256(color)?/i.test(process.env.TERM || '');
+
 const c = {
   bold: paint(1, 22),
   dim: paint(2, 22),
@@ -68,14 +73,16 @@ const c = {
   magenta: paint(35, 39),
   cyan: paint(36, 39),
   gray: paint(90, 39),
+  orange: has256 ? paint('38;5;208', 39) : paint(33, 39),
+  purple: has256 ? paint('38;5;135', 39) : paint(35, 39),
 };
 
 // Canonical phases in pipeline order, with display metadata.
 const PHASES = [
   { name: 'brainstorm', emoji: '🧠', color: c.blue, label: 'Brainstorm' },
-  { name: 'investigation', emoji: '🔎', color: c.magenta, label: 'Investigation' },
+  { name: 'investigation', emoji: '🔎', color: c.purple, label: 'Investigation' },
   { name: 'planning', emoji: '📋', color: c.green, label: 'Planning' },
-  { name: 'implementation', emoji: '⚡', color: c.yellow, label: 'Implementation' },
+  { name: 'implementation', emoji: '⚡', color: c.orange, label: 'Implementation' },
   { name: 'code-review', emoji: '🔍', color: c.red, label: 'Code Review' },
   { name: 'testing', emoji: '🧪', color: c.yellow, label: 'Testing' },
   { name: 'documentation', emoji: '📝', color: c.cyan, label: 'Documentation' },
@@ -208,7 +215,60 @@ const askCustom = async (ask) => {
   }
 };
 
+// Read a flag value supporting both "--flag value" and "--flag=value".
+const argValue = (name) => {
+  const argv = process.argv.slice(2);
+  const eq = argv.find((a) => a.startsWith(name + '='));
+  if (eq) return eq.slice(name.length + 1);
+  const i = argv.indexOf(name);
+  return i !== -1 && argv[i + 1] && !argv[i + 1].startsWith('-') ? argv[i + 1] : null;
+};
+
+// Non-interactive selection: `--preset a|b|c|d` or `--phases "1,3,4"` / names.
+// Prints the JSON result and returns the phases; returns undefined if no flag given.
+const resolveNonInteractive = () => {
+  const presetArg = argValue('--preset');
+  const phasesArg = argValue('--phases');
+  if (!presetArg && !phasesArg) return undefined;
+
+  let phases;
+  if (presetArg) {
+    const preset = PRESETS[presetArg.trim().toLowerCase()];
+    if (!preset) {
+      stdout.write(c.red(`✗ Unknown preset "${presetArg}". Use A, B, C, or D.\n`));
+      process.exit(2);
+    }
+    if (!preset.phases) {
+      // Custom preset needs an explicit phase list.
+      if (!phasesArg) {
+        stdout.write(c.red('✗ Preset D (Custom) requires --phases "…".\n'));
+        process.exit(2);
+      }
+      phases = null; // fall through to phasesArg
+    } else {
+      phases = preset.phases;
+    }
+  }
+  if (phases == null && phasesArg) {
+    const res = normalizePhases(phasesArg);
+    if (res.unknown.length) {
+      stdout.write(c.red(`✗ Unrecognized phases: ${res.unknown.join(', ')}\n`));
+      process.exit(2);
+    }
+    if (!res.phases.length) {
+      stdout.write(c.red('✗ No valid phases in --phases.\n'));
+      process.exit(2);
+    }
+    phases = res.phases;
+  }
+  stdout.write(JSON.stringify({ selected_phases: phases }) + '\n');
+  return phases;
+};
+
 const main = async () => {
+  // Non-interactive path (model-runnable): --preset / --phases → JSON, no prompt.
+  if (resolveNonInteractive() !== undefined) return;
+
   const jsonOnly = process.argv.includes('--json');
   const { ask, close } = createReader();
 

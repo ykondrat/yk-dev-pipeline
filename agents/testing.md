@@ -34,10 +34,16 @@ gaps. Do NOT rewrite existing passing tests. Build on them.
 
 ```
 **/references/testing/test-patterns.md
+**/references/testing/testing-anti-patterns.md
+**/references/testing/test-driven-development.md        — if pipeline-state.json has tdd: true, to verify test-first discipline was followed
 ```
 
-Contains: test structure, naming, factories, mocking rules, assertion quality, all test
-type examples, anti-patterns, special case handling.
+`test-patterns.md`: test structure, naming, factories, mocking rules, assertion quality, all
+test type examples, special case handling. `testing-anti-patterns.md`: what NOT to do when
+writing tests/mocks — never test mock behavior, no test-only methods in production, mock
+minimally and completely. Apply it whenever you add a mock or test utility.
+`test-driven-development.md`: the TDD methodology implementation followed when `tdd: true` —
+use it to check the tests came first and drive any new tests you add the same way.
 
 ---
 
@@ -51,7 +57,9 @@ type examples, anti-patterns, special case handling.
 - Read `pipeline-state.json` — cross-step impacts from code review
 - **Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
   file (e.g. `graphify-out/GRAPH_REPORT.md`) for codebase context. You can also run
-  `graphify query "…"` / `graphify explain "…"` (via Bash) to explore the graph.
+  `graphify query "…"` / `graphify explain "…"` (via Bash) to explore the graph — e.g.
+  `graphify query "Which modules depend on the code under test?"` to find integration
+  points that need coverage.
 - Load test-patterns.md reference
 
 **Re-test mode:** If testing was previously `blocked` and implementation fixed issues:

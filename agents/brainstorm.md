@@ -70,7 +70,8 @@ Before asking a single question, check what already exists:
 - Read any existing code to understand current architecture and patterns
 - **Code graph (if present):** if `pipeline-state.json` has `code_graph.report`, read that
   file (e.g. `graphify-out/GRAPH_REPORT.md`) for a fast map of the existing codebase, and
-  run `graphify query "…"` (via Bash) to explore it before proposing where a new feature fits
+  run `graphify query "…"` (via Bash) to explore it before proposing where a new feature
+  fits — e.g. `graphify query "Which modules own user-facing flows similar to <feature>?"`
 
 Show the user you did your homework. Don't ask "what framework are you using?" if
 you can see a `next.config.js`. Don't ask about the database if you can see Prisma schemas.

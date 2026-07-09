@@ -1,5 +1,7 @@
 # Data Structures (JavaScript)
 
+> **When to load:** Loaded by the implementation agent for non-trivial data handling or performance-sensitive tasks — choosing the right built-in or implementing custom structures.
+
 Reference for choosing and implementing data structures in JS/TS. Load this for
 performance-sensitive or data-structure-heavy work — selecting the right built-in
 (Map/Set/Object/Array) or implementing custom structures (queues, buffers, trees).

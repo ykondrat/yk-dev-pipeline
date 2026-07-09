@@ -1,7 +1,31 @@
 # Review Checklists — Deep Reference
 
+> **When to load:** Loaded by the code-review agent (`agents/code-review.md`) before performing a review; also consulted by the implementation agent during self-review. ROLE: WHAT to check — the 18 review areas with severity guidance.
+> **See also:** [reviewer-guidelines.md](reviewer-guidelines.md) — HOW to review (senior-reviewer method: calibration, read-only git-range review, verdict). [requesting-review.md](requesting-review.md) — HOW to dispatch a reviewer subagent (the requester side). [review-reception.md](review-reception.md) — HOW to handle feedback ON a review (verify, push back, no performative agreement).
+
 Detailed checklists for each of the 18 review areas. Load this before reviewing.
 Each section includes what to check, common patterns to flag, and severity tables.
+
+## Table of Contents
+
+- [Area 1: Correctness — Deep Checklist](#area-1-correctness--deep-checklist)
+- [Area 2: Security — Deep Checklist (OWASP Top 10)](#area-2-security--deep-checklist-owasp-top-10)
+- [Area 3: Performance — Deep Checklist](#area-3-performance--deep-checklist)
+- [Area 4: TypeScript Strictness — Deep Checklist](#area-4-typescript-strictness--deep-checklist)
+- [Area 5: Error Handling — Deep Checklist](#area-5-error-handling--deep-checklist)
+- [Area 6: Code Style — Deep Checklist](#area-6-code-style--deep-checklist)
+- [Area 7: Architecture — Deep Checklist](#area-7-architecture--deep-checklist)
+- [Area 8: YAGNI — Deep Checklist](#area-8-yagni--deep-checklist)
+- [Area 9: Documentation — Deep Checklist](#area-9-documentation--deep-checklist)
+- [Area 10: Spec Compliance — Deep Checklist](#area-10-spec-compliance--deep-checklist)
+- [Area 11: Plan Compliance & Deviations — Deep Checklist](#area-11-plan-compliance--deviations--deep-checklist)
+- [Area 12: Concurrency — Deep Checklist](#area-12-concurrency--deep-checklist)
+- [Area 13: Logging & Observability — Deep Checklist](#area-13-logging--observability--deep-checklist)
+- [Area 14: API Design — Deep Checklist](#area-14-api-design--deep-checklist)
+- [Area 15: Configuration — Deep Checklist](#area-15-configuration--deep-checklist)
+- [Area 16: Dependency Audit — Deep Checklist](#area-16-dependency-audit--deep-checklist)
+- [Area 17: Migration Safety — Deep Checklist](#area-17-migration-safety--deep-checklist)
+- [Area 18: Accessibility — Deep Checklist](#area-18-accessibility--deep-checklist)
 
 ---
 

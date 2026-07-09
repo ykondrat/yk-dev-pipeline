@@ -1,11 +1,24 @@
 # Implementation Standards Reference
 
+> **When to load:** Mandatory for every implementation run — loaded once at the start and consulted during coding and after each batch (self-review checklist). The code-review agent also consults it.
+> **See also:** [clean-code-principles.md](clean-code-principles.md) — full rationale behind this condensed checklist.
+> **See also:** [security-patterns.md](security-patterns.md) — deep reference behind the Security Deep Review checklist items.
+
 Quick-reference standards for the implementation skill. These are loaded once at the
 start and consulted during coding (Clean Code summary, code style defaults, scaffolding)
 and after each batch (self-review checklist).
 
 **The full rationale for each item lives in `clean-code-principles.md` and
 `js-ts-best-practices.md`. This file is the condensed, actionable version.**
+
+## Table of Contents
+
+- [Clean Code Standards — Every File](#clean-code-standards--every-file)
+- [Self-Review Checklist](#self-review-checklist)
+- [Project Scaffolding Checklist](#project-scaffolding-checklist)
+- [Code Style Defaults](#code-style-defaults)
+- [Commit Message Format](#commit-message-format)
+- [Finding Outcome Tracking (Fix Mode)](#finding-outcome-tracking-fix-mode)
 
 ---
 
@@ -154,7 +167,7 @@ fenced code block so the user can copy and paste.
 4. **Footer**: deviations, flagged issues, items for review
 
 **Fresh implementation:**
-```
+```text
 feat(url-shortener): implement URL shortening API with analytics
 
 - Add URL creation, resolution (302 redirect), and deletion endpoints
@@ -170,7 +183,7 @@ Flagged for review:
 ```
 
 **Fix mode** (applying `fix-plan.md` or `fix-test-plan.md`):
-```
+```text
 fix(url-shortener): address code review findings [CR-001..CR-004]
 
 - Add timeout on redirect DB fallback (CR-001)

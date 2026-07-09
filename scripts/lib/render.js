@@ -20,9 +20,9 @@ const PHASE_ORDER = [
 
 const PHASE_META = {
   brainstorm: { emoji: '🧠', color: 'blue', label: 'Brainstorm' },
-  investigation: { emoji: '🔎', color: 'magenta', label: 'Investigation' },
+  investigation: { emoji: '🔎', color: 'purple', label: 'Investigation' },
   planning: { emoji: '📋', color: 'green', label: 'Planning' },
-  implementation: { emoji: '⚡', color: 'yellow', label: 'Implementation' },
+  implementation: { emoji: '⚡', color: 'orange', label: 'Implementation' },
   'code-review': { emoji: '🔍', color: 'red', label: 'Code Review' },
   testing: { emoji: '🧪', color: 'yellow', label: 'Testing' },
   documentation: { emoji: '📝', color: 'cyan', label: 'Documentation' },
@@ -50,9 +50,12 @@ const resolveColor = ({ argv = [], env = {}, isTTY = false } = {}) => {
   return Boolean(isTTY);
 };
 
-const makeColors = (useColor) => {
+const makeColors = (useColor, env = process.env) => {
   const paint = (open, close) => (text) =>
     useColor ? `\x1b[${open}m${text}\x1b[${close}m` : String(text);
+  // orange/purple have no 8-color SGR code — use 256-color when the terminal
+  // supports it, otherwise fall back to the nearest 8-color approximation.
+  const has256 = Boolean(env.COLORTERM) || /-256(color)?/i.test(env.TERM || '');
   return {
     enabled: useColor,
     reset: (t) => String(t),
@@ -65,6 +68,8 @@ const makeColors = (useColor) => {
     magenta: paint(35, 39),
     cyan: paint(36, 39),
     gray: paint(90, 39),
+    orange: has256 ? paint('38;5;208', 39) : paint(33, 39),
+    purple: has256 ? paint('38;5;135', 39) : paint(35, 39),
   };
 };
 

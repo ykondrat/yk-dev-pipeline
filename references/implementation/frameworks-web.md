@@ -1,7 +1,19 @@
 # Web Framework Patterns — Deep Reference
 
+> **When to load:** Loaded by the implementation agent when the project uses Express, Fastify, Hono, or Next.js API routes.
+> **See also:** [frameworks-frontend.md](frameworks-frontend.md) — frontend patterns (React, Next.js App Router, Vue 3, state management).
+
 Backend framework patterns for Express, Fastify, Hono, and Next.js API routes.
 Load this reference when the project uses any of these frameworks.
+
+## Table of Contents
+
+- [1. Express.js](#1-expressjs)
+- [2. Fastify](#2-fastify)
+- [3. Hono](#3-hono)
+- [4. Next.js API Routes (App Router)](#4-nextjs-api-routes-app-router)
+- [5. Cross-Framework Patterns](#5-cross-framework-patterns)
+- [6. Framework Selection Guide](#6-framework-selection-guide)
 
 ---
 

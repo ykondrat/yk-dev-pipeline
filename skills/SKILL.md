@@ -4,7 +4,7 @@ description: >
   Agent-first orchestrator for the 6-phase JS/TS development pipeline: brainstorm
   (or investigation), planning, implementation, code-review, testing,
   documentation. Invokes the 7 phase agents via the Task tool, runs parallel code
-  review, and manages pipeline-state.json against the v3.0 schema. Agents run in
+  review, and manages pipeline-state.json against the v3.2.3 schema. Agents run in
   isolated context windows with scoped tools and per-phase model selection.
   Semi-automatic — suggests the next step, the user confirms. Triggers on:
   "start a new project", "build me a...", "let's develop...", "new feature",
@@ -85,26 +85,35 @@ Before doing anything else:
    [`../pipeline-state.schema.json`](../pipeline-state.schema.json) and confirm
    `orchestration_mode === "agents"`. If it's an older `"skills"` value, update it
    to `"agents"` and continue.
-3. **Offer a code graph (existing codebases only).** If the working directory already
-   contains source code (i.e. this is not an empty/greenfield project — check with Glob
-   for source files), ask the user whether to build a Graphify knowledge graph first, so
-   the phase agents have richer context (architecture, dependencies, entity relationships):
+3. **Offer a code graph (whenever the project has source code).** Check with Glob for
+   source files. If the project **contains code**, offer to build a Graphify knowledge
+   graph so the phase agents get richer context (architecture, dependencies, entities).
 
-   > "This repo already has code. Want me to build a **code graph** first (via the
-   > `code-graph` skill) so the agents understand the codebase better? It ensures
-   > Graphify is installed, then builds `graphify-out/`. [Yes / Skip]"
+   > **The trigger is "the project has source code" — NOT "a graph already exists."** A
+   > missing `graphify-out/` is exactly when you do a **first build**, never a reason to
+   > skip. Do not confuse "no graph yet" with "greenfield": greenfield means **no source
+   > files at all**.
+
+   Ask the user:
+
+   > "This repo has code. Want me to build a **code graph** first (via the `code-graph`
+   > skill) so the agents understand the codebase better? It ensures Graphify is installed,
+   > then builds `graphify-out/`. (Recommended) [Yes / Skip]"
 
    - **Yes** → hand off to the `code-graph` skill (Glob `**/scripts/ensure-graphify.js`,
-     ensure installed with the user's consent, then build). If `graphify-out/` **already
-     exists**, run `graphify . --update` (updates it in place, re-extracting only changed
-     files); otherwise run `graphify .` for a first build. When it finishes, record
+     ensure installed with the user's consent, then build):
+     - `graphify-out/` **does not exist** → run `graphify .` for a **first build**.
+     - `graphify-out/` **already exists** → run `graphify . --update` (updates it in place).
+
+     When it finishes, record
      `"code_graph": { "report": "graphify-out/GRAPH_REPORT.md", "built_at": "{ISO}" }` in
      `pipeline-state.json` (refresh `built_at` on every re-run) and tell the phase agents
      to read the report for context in their invocation prompts.
-   - **Skip** (default) → continue without a graph.
+   - **Skip** → continue without a graph.
 
-   **Skip this offer** for greenfield/empty projects (nothing to graph yet) and for
-   single-phase requests where it adds no value (e.g. "write docs").
+   **Only skip the offer entirely** when there are **no source files at all** (a truly
+   empty/greenfield project — nothing exists to graph) or for a trivial single-phase
+   request where it adds no value (e.g. "write docs").
 4. **Ensure Context7 (up-to-date library docs).** The implementation agent uses the
    Context7 MCP to fetch version-correct library APIs. Glob `**/scripts/ensure-context7.js`
    and run it in `--check` mode:
@@ -125,28 +134,26 @@ Before doing anything else:
 ### 1. Phase Selection
 
 When starting a new pipeline (no `pipeline-state.json` exists, or the user says
-"start over"), run the interactive phase-selection menu instead of describing it
-inline. Glob `**/scripts/select-phases.js` to locate it at the plugin root.
+"start over"), present the four presets with the **`AskUserQuestion`** tool (Full /
+Quick build / Review & polish / Custom — for Custom, multi-select the phases). Then Glob
+`**/scripts/select-phases.js` and **run it yourself, non-interactively**, to normalize
+the answer into canonical phase names:
 
-The script uses `readline` for a colored, emoji-labelled preset menu (Full / Quick
-build / Review & polish / Custom) and normalizes free-form input to the canonical
-phase names. Because it is **interactive**, the user must drive it — you cannot type
-into a subprocess you spawn. Ask the user to run it in-session:
+```bash
+node {path}/select-phases.js --preset a --json
+# or, for Custom:
+node {path}/select-phases.js --phases "brainstorm,planning,implementation" --json
+```
 
-> "Run the phase picker and choose: type `!node {path}/select-phases.js --json` (the
-> `!` runs it here so its output lands in our chat). Or just tell me which phases you
-> want and I'll set them."
+It prints `{"selected_phases": [ ... ]}` (canonical, in pipeline order) — read that line
+and store the array as `selected_phases` in `pipeline-state.json` (omit → all phases).
 
-The script prints its result as a final line: `{"selected_phases": [ ... ]}` (canonical
-names, in pipeline order). Read that line and store the array as `selected_phases` in
-`pipeline-state.json` (omit → all phases selected, backward compatible).
+Do **not** try to drive the script's interactive menu — you cannot type into a subprocess
+you spawn (it will hang). The colored interactive menu exists only for a **human** who
+runs `!node {path}/select-phases.js` in their own terminal.
 
-**Skip the menu when** the user's request already implies a single-phase request
+**Skip the picker when** the user's request already implies a single-phase request
 (e.g., "review my code") — treat that as `selected_phases: [code-review]`.
-
-**Fallback:** if the user can't run the script (no Node, non-interactive environment)
-or prefers not to, fall back to the `AskUserQuestion` tool with the same four presets,
-then normalize their answer to the canonical phase names yourself.
 
 ### 2. Initialize State
 
@@ -161,7 +168,7 @@ Write a minimal initial state that validates against the schema:
 {
   "project_name": "{derived}",
   "created_at": "{ISO}",
-  "version": "3.0",
+  "version": "3.2.3",
   "orchestration_mode": "agents",
   "selected_phases": ["{phases from Step 1}"],
   "current_phase": "{first selected phase}",
@@ -176,6 +183,11 @@ Write a minimal initial state that validates against the schema:
 Use the Task tool (`Agent` / `TaskCreate` + run) with `subagent_type` set to the
 agent name. Pass **full context** in the prompt — the agent cannot see the main
 conversation.
+
+**Pass the user's request VERBATIM.** Quote the user's actual words into the agent's
+prompt (see the per-phase table). Do NOT pre-analyze, summarize, or turn the request into
+an artifact yourself — the agent drives its own process from the user's words. You create
+only `pipeline-state.json`; never write `spec.md`, a design doc, or any phase artifact.
 
 **Invocation template:**
 ```
@@ -198,11 +210,22 @@ it MUST validate against ../pipeline-state.schema.json.
 | Brainstorm             | "This is a new project. The user wants to build: {user request}"                                                                             |
 | Investigation          | "The user wants to fix/debug: {user description}"                                                                                            |
 | Planning               | "Read spec.md at {cwd}/spec.md and the design doc listed in pipeline-state.json."                                                            |
-| Implementation         | "Read plan.md at {cwd}/plan.md. Mode: {fresh \| resume \| fix \| test-fix}. {If fix: Read fix-plan.md} {If test-fix: Read fix-test-plan.md}" |
+| Implementation         | "Read plan.md at {cwd}/plan.md. Mode: {fresh \| resume \| fix \| test-fix}. TDD mode: {on \| off}. {If fix: Read fix-plan.md} {If test-fix: Read fix-test-plan.md}" |
 | Code Review            | "Review all source code. Read spec.md, plan.md for compliance checking."                                                                     |
 | Code Review (parallel) | See "Parallel Code Review" below                                                                                                             |
 | Testing                | "Read spec.md, plan.md, review.md for test derivation. Build on existing TDD tests."                                                         |
 | Documentation          | "Generate docs from actual code. Read spec.md, plan.md, review.md, test-report.md. Mode: {full \| update}."                                  |
+
+**Ask about TDD before the implementation phase.** The first time you're about to invoke
+the `implementation` agent (fresh mode) and `state.tdd` is not yet set, ask the user once:
+
+> "Use **strict TDD** for implementation? Test-first — write a failing test, watch it fail,
+> then write minimal code to pass (Red-Green-Refactor). Higher confidence, a bit slower.
+> [Yes / No]"
+
+Store the answer as top-level `tdd` (boolean) in `pipeline-state.json`, and pass
+**"TDD mode: on"** (or off) in the implementation agent's prompt (see the table). Once set,
+don't ask again (fix/test-fix/resume runs reuse the stored value).
 
 ### 4. Parallel Code Review
 
@@ -248,10 +271,15 @@ Your job after an agent returns is only structural verification and routing:
 1. Read `pipeline-state.json` — confirm the agent updated its phase.
 2. Check each file listed in `outputs` exists on disk and is non-empty.
 3. Validate the updated state against the schema.
-4. If a phase is marked `completed`, trust that the agent already got user approval —
+4. **Print the work summary to the CLI.** Glob `**/scripts/summary.js` and run
+   `node {path}/summary.js {phase}` via Bash, then show its output. The agents run their
+   own summary inside their (subagent) transcript, which the user never sees — so **you**
+   must run it here, in the main session, so the summary actually appears in the user's
+   terminal at every phase boundary. (Piped → clean plain emoji text, no raw ANSI.)
+5. If a phase is marked `completed`, trust that the agent already got user approval —
    do NOT re-open the artifact for content validation. Present a brief status line and
    the next-phase **routing** suggestion (which phase to run next), then wait.
-5. If not OK (missing/invalid artifact, or `completed` without the agent's approval
+6. If not OK (missing/invalid artifact, or `completed` without the agent's approval
    step) → ask the user whether to re-invoke the agent or roll back.
 
 ### 6. Handoff & Continuation

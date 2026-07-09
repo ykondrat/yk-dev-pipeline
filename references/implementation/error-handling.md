@@ -1,5 +1,7 @@
 # Error Handling for JS/TS Applications
 
+> **When to load:** Always relevant — loaded by the implementation agent for any application that parses input, performs I/O, exposes an API, or runs as a long-lived process.
+
 Reference for correct, layered error handling. Load this for any application that
 parses input, performs I/O, exposes an API, or runs as a long-lived process. Each
 section covers *what to distinguish*, *the pattern to follow*, and *code examples*.
@@ -68,7 +70,7 @@ Domain layer throws plain errors; API layer translates to DomainError when neede
 
 ## Error propagation across layers
 
-```
+```text
 domain throws Error → API catches → returns DomainError(code) → client gets structured error
 ```
 
