@@ -20,7 +20,7 @@
     "version": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$",
-      "description": "Schema version. Current: 3.2.3."
+      "description": "Schema version. Current: 3.2.4."
     },
     "orchestration_mode": {
       "type": "string",

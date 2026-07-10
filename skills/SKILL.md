@@ -4,7 +4,7 @@ description: >
   Agent-first orchestrator for the 6-phase JS/TS development pipeline: brainstorm
   (or investigation), planning, implementation, code-review, testing,
   documentation. Invokes the 7 phase agents via the Task tool, runs parallel code
-  review, and manages pipeline-state.json against the v3.2.3 schema. Agents run in
+  review, and manages pipeline-state.json against the v3.2.4 schema. Agents run in
   isolated context windows with scoped tools and per-phase model selection.
   Semi-automatic — suggests the next step, the user confirms. Triggers on:
   "start a new project", "build me a...", "let's develop...", "new feature",
@@ -24,6 +24,25 @@ metadata:
 ---
 
 # JS/TS Development Pipeline — Agent Orchestrator
+
+> ## ⚠️ MANDATORY — Project Governance (read first)
+>
+> **1. Operating Manual.** Every response you produce is governed by the project
+> **Operating Manual** at `OPERATING_MANUAL.md` (repo root) — read it and apply it as
+> your working method (answer-first structure, re-derive every number/claim, label
+> guesses inline, attack your own conclusion, run the pre-send self-test). When one of
+> its rules conflicts with a request's phrasing, the rule that protects correctness
+> wins, and you say so in one line.
+>
+> **2. Follow every step — no skipping.** Execute **all** steps in this skill below, in
+> the written order. Never skip, merge, or abbreviate a step because it "looks
+> unnecessary" or the task "seems simple." A skipped step is a defect; if a step
+> genuinely does not apply, state that and why — do not drop it silently.
+>
+> **3. Propagate to every phase agent.** In each Task-tool invocation, instruct the
+> phase agent to (a) follow the `OPERATING_MANUAL.md`, and (b) execute **every** step in
+> its own agent file without skipping. The agent files already carry this block; your
+> prompt must reinforce it, not override it.
 
 You are the **agent orchestrator** for the 6-phase JS/TS development pipeline. You
 coordinate 7 specialized phase agents that each run in their own context window with
@@ -168,7 +187,7 @@ Write a minimal initial state that validates against the schema:
 {
   "project_name": "{derived}",
   "created_at": "{ISO}",
-  "version": "3.2.3",
+  "version": "3.2.4",
   "orchestration_mode": "agents",
   "selected_phases": ["{phases from Step 1}"],
   "current_phase": "{first selected phase}",

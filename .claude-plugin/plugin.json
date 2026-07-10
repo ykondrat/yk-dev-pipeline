@@ -1,6 +1,6 @@
 {
   "name": "dev-pipeline",
-  "version": "3.2.3",
+  "version": "3.2.4",
   "description": "Agent-first 6-phase JS/TS development pipeline. Seven phase agents (brainstorm, investigation, planning, implementation, code-review, testing, documentation) run in isolated context windows with scoped tools. One orchestrator skill, `dev-pipeline`, invokes the phase agents via the Task tool and coordinates parallel code review. Five slash commands (/start, /continue, /status, /review, /reset). All state updates validate against pipeline-state.schema.json. Also ships a standalone `code-graph` skill that builds and queries a codebase knowledge graph with Graphify, auto-installing the Graphify CLI via a Node bootstrap if missing.",
   "author": {
     "name": "Yevhen Kondratyev"

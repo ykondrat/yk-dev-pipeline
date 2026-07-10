@@ -2,6 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Operating Manual — governs every response (read first)
+
+**Every response produced in this project — by the main model, by any skill in `skills/`, and by every phase agent in `agents/` — is governed by the [`OPERATING_MANUAL.md`](OPERATING_MANUAL.md) at the repo root.** It is the working method (read the request beneath the words; break work into checkable pieces; re-derive every number/claim; label guesses inline; attack your own conclusion; answer-first structure; pre-send self-test), not a checklist to satisfy. When one of its rules conflicts with a request's phrasing, the rule that protects correctness wins — and you say so in one line.
+
+**Follow every step — no skipping.** When running any skill or agent in this project, execute **all** of its described steps in the written order. Never skip, merge, or abbreviate a step because it "looks unnecessary" or the task "seems simple." A skipped step is a defect; if a step genuinely does not apply, state that and why — do not drop it silently. (The orchestrator and each phase agent carry this same block at the top of their own files, because subagents run in isolated context windows and do not inherit this `CLAUDE.md`.)
+
 ## Project Overview
 
 This is **not a traditional software project** — it contains no executable code, no dependencies, and no build system. It is a collection of Claude AI **agents and skills** (structured markdown instruction files) that guide Claude through a 6-phase JS/TS development lifecycle:

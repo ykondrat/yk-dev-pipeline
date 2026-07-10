@@ -18,7 +18,7 @@ into every agent.
 | `tools`            | Claude Code / SDK           | Allowlist of tools the agent may call                    | Everything else is denied.                                                  |
 | `disallowedTools`  | Claude Code / SDK           | Explicit denylist (applied on top of `tools`)            | Used to scope out `Edit` for read-only agents.                              |
 | `color`            | Claude Code UI              | Badge color shown in the UI                              | Purely cosmetic.                                                            |
-| `effort`           | dev-pipeline (advisory)         | Convention — hints at "try hard"                         | Not read by the SDK today. Kept for future tuning and documentation.        |
+| `effort`           | Claude Code (see note)      | Reasoning-effort hint for the agent                      | Values: `low`/`medium`/`high`/`xhigh`/`max`. All 7 agents default to `max`. Current Claude Code reads subagent `effort` (`sub-agents.md`); this plugin historically treated it as advisory — verify against your installed version before relying on it. |
 | `maxTurns`         | Agent SDK (where supported) | Hard cap on back-and-forth turns before the agent yields | Honored by the SDK programmatic runner; ignored by older CLI invocations.   |
 | `memory`           | dev-pipeline (advisory)         | Convention — scope hint ("project", "session", "none")   | Not read by the SDK today. Used by docs + future memory layer.              |
 
@@ -37,11 +37,15 @@ historical accident:
   (executes and reports against a plan), `documentation` (extracts and
   fills templates). Cheaper and faster with no meaningful quality loss.
 
-`effort` follows the same logic: every agent is `high` except
-`documentation`, which is `medium` — it is extraction + template-filling,
-not design work, so a lower "try hard" hint keeps it fast. If you add a new
-agent, pick the model by asking "does this phase create new decisions, or
-reshape existing ones?" — new decisions → opus, reshaping → sonnet.
+`effort` is set to `max` for **all** phase agents by default — the pipeline
+optimizes for correctness over speed at every phase, so each agent gets the
+strongest "try hard" hint (scale: `low`/`medium`/`high`/`xhigh`/`max`). This is
+*not* the same as Claude Code's session-only **ultracode** mode, which also
+auto-plans multi-agent workflows and **cannot** be set from a plugin/agent file;
+to run the whole pipeline in ultracode, enable it per session with
+`/effort ultracode` (or `claude --effort ultracode`). If you add a new agent,
+pick the model by asking "does this phase create new decisions, or reshape
+existing ones?" — new decisions → opus, reshaping → sonnet.
 
 ## Rule of thumb
 
