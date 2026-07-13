@@ -1,7 +1,7 @@
 {
   "project_name": "url-shortener-api",
   "created_at": "2026-02-20T09:00:00Z",
-  "version": "3.2.4",
+  "version": "3.2.5",
   "orchestration_mode": "agents",
   "selected_phases": ["investigation", "planning", "implementation", "code-review", "testing"],
   "current_phase": "planning",
@@ -14,7 +14,9 @@
         "docs/plans/2026-02-20-redirect-counter-race-investigation.md"
       ],
       "issue_type": "bug",
-      "root_cause": "Race condition in concurrent URL redirect counter updates — two requests read the same counter value and write back stale increments"
+      "root_cause": "Race condition in concurrent URL redirect counter updates — two requests read the same counter value and write back stale increments",
+      "confidence": "confirmed",
+      "outcome": "fix-proposed"
     },
     "planning": {
       "status": "in-progress"

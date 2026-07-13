@@ -4,7 +4,7 @@ description: >
   Agent-first orchestrator for the 6-phase JS/TS development pipeline: brainstorm
   (or investigation), planning, implementation, code-review, testing,
   documentation. Invokes the 7 phase agents via the Task tool, runs parallel code
-  review, and manages pipeline-state.json against the v3.2.4 schema. Agents run in
+  review, and manages pipeline-state.json against the v3.2.5 schema. Agents run in
   isolated context windows with scoped tools and per-phase model selection.
   Semi-automatic — suggests the next step, the user confirms. Triggers on:
   "start a new project", "build me a...", "let's develop...", "new feature",
@@ -76,7 +76,7 @@ They are mutually exclusive in `pipeline-state.json`.
 | Phase             | Agent            | Model  | Scoped tools                                                 |
 |-------------------|------------------|--------|--------------------------------------------------------------|
 | 1a. Brainstorm    | `brainstorm`     | opus   | Read, Grep, Glob, WebSearch, WebFetch, Bash, Edit, Write     |
-| 1b. Investigation | `investigation`  | opus   | Read, Grep, Glob, WebSearch, WebFetch, Bash, Write (no Edit) |
+| 1b. Investigation | `investigation`  | opus   | Read, Grep, Glob, WebSearch, WebFetch, Bash, Write, Context7 (no Edit) |
 | 2. Planning       | `planning`       | sonnet | Read, Grep, Glob, Write, Edit                                |
 | 3. Implementation | `implementation` | opus   | Read, Grep, Glob, Bash, Edit, Write                          |
 | 4. Code Review    | `code-review`    | opus   | Read, Grep, Glob, Bash, Write (no Edit)                      |
@@ -131,10 +131,18 @@ Before doing anything else:
    - **Skip** → continue without a graph.
 
    **Only skip the offer entirely** when there are **no source files at all** (a truly
-   empty/greenfield project — nothing exists to graph) or for a trivial single-phase
-   request where it adds no value (e.g. "write docs").
-4. **Ensure Context7 (up-to-date library docs).** The implementation agent uses the
-   Context7 MCP to fetch version-correct library APIs. Glob `**/scripts/ensure-context7.js`
+   empty/greenfield project — nothing exists to graph). That is the ONLY skip condition.
+   Never decide on the user's behalf that the graph "adds no value" — not for "tight
+   scope", not for "simple task", not for a single-phase run. If the project has code,
+   **always ask**; only the user's "Skip" answer skips it.
+
+   For **investigation** runs, strengthen the recommendation: root-cause work is where
+   the graph pays off most (`graphify query`/`path` traces callers and dependencies of
+   the affected area), so say "(Strongly recommended for investigation)" in the offer.
+4. **Ensure Context7 (up-to-date library docs).** The implementation AND investigation
+   agents use the Context7 MCP — implementation for version-correct library APIs,
+   investigation for grounding dependency known-issues/changelog research. Do not skip
+   this preflight on investigation-only runs. Glob `**/scripts/ensure-context7.js`
    and run it in `--check` mode:
    ```bash
    node {path}/ensure-context7.js --check --json
@@ -187,7 +195,7 @@ Write a minimal initial state that validates against the schema:
 {
   "project_name": "{derived}",
   "created_at": "{ISO}",
-  "version": "3.2.4",
+  "version": "3.2.5",
   "orchestration_mode": "agents",
   "selected_phases": ["{phases from Step 1}"],
   "current_phase": "{first selected phase}",
@@ -227,8 +235,9 @@ it MUST validate against ../pipeline-state.schema.json.
 | Phase                  | Include in the prompt                                                                                                                        |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | Brainstorm             | "This is a new project. The user wants to build: {user request}"                                                                             |
-| Investigation          | "The user wants to fix/debug: {user description}"                                                                                            |
-| Planning               | "Read spec.md at {cwd}/spec.md and the design doc listed in pipeline-state.json."                                                            |
+| Investigation          | "Mode: fresh. The user wants to fix/debug: {user description}. {If code graph: read GRAPH_REPORT.md; `graphify query`/`path` strongly recommended for tracing the affected area}" |
+| Investigation (re-entry) | "Mode: re-investigation. The fix from spec.md was implemented but {symptom} persists. Read spec.md, the prior investigation report, fix-plan.md / fix-test-plan.md and test-report.md; keep hypothesis IDs stable and append to the existing report." |
+| Planning               | "Read spec.md at {cwd}/spec.md and the design doc **or investigation report** listed in pipeline-state.json."                                |
 | Implementation         | "Read plan.md at {cwd}/plan.md. Mode: {fresh \| resume \| fix \| test-fix}. TDD mode: {on \| off}. {If fix: Read fix-plan.md} {If test-fix: Read fix-test-plan.md}" |
 | Code Review            | "Review all source code. Read spec.md, plan.md for compliance checking."                                                                     |
 | Code Review (parallel) | See "Parallel Code Review" below                                                                                                             |
@@ -314,6 +323,16 @@ and invoke the next phase in `selected_phases` whose status is `pending`.
 - `testing.status === "blocked"` → invoke `implementation` in **test-fix mode**,
   then re-run testing.
 
+**Second-order rule — wrong diagnosis:** if a fix loop repeats (testing or code-review
+blocked **twice** for the same underlying symptom, or `fix-test-plan.md` states the
+original symptom still reproduces), the diagnosis itself is suspect — offer to re-invoke
+the `investigation` agent in **re-investigation mode** (see the prompt-additions table)
+instead of another implementation fix round.
+
+**No-fix terminal:** if `phases.investigation.outcome === "no-fix"` (not-a-bug /
+cannot-reproduce / upstream / won't-fix), report the conclusion and end the pipeline —
+do NOT suggest planning; there is nothing to plan.
+
 Present the next step as a suggestion + AskUserQuestion — never invoke
 automatically (unless the user explicitly said "run the whole pipeline without
 asking").
@@ -328,6 +347,7 @@ Before invoking any agent, verify inputs exist:
 | Implementation            | `plan.md`          | planning: completed                     | Offer to run planning                 |
 | Implementation (fix)      | `fix-plan.md`      | code-review: blocked                    | Offer to re-review                    |
 | Implementation (test-fix) | `fix-test-plan.md` | testing: blocked                        | Offer to re-run testing               |
+| Investigation (re-entry)  | prior investigation report + spec.md | fix loop repeated for the same symptom | Run fresh investigation instead       |
 | Code Review               | source files       | implementation: completed OR standalone | Run standalone if code exists         |
 | Testing                   | source files       | code-review: completed OR standalone    | Run standalone if code exists         |
 | Documentation             | source files       | testing: completed OR standalone        | Run standalone if code exists         |

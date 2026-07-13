@@ -7,7 +7,7 @@ description: >
   Proactively use when user says: "fix", "bug", "broken", "debug", "refactor",
   "slow", "performance", "tech debt", "root cause", "not working", "error".
 model: opus
-tools: Read, Grep, Glob, WebSearch, WebFetch, Bash, Write
+tools: Read, Grep, Glob, WebSearch, WebFetch, Bash, Write, mcp__context7__resolve-library-id, mcp__context7__query-docs
 disallowedTools: Edit
 effort: max
 maxTurns: 50
@@ -43,22 +43,32 @@ creating new report files only.
 
 ## References
 
-During Step 4 (Investigate Root Cause), load the investigation patterns reference.
+**Before Step 3 (Reproduce & Characterize)**, load the investigation patterns reference.
 Use Glob to find it:
 
 ```
 **/references/investigation/investigation-patterns.md
 ```
 
-Read it with the Read tool. It contains: debugging strategies, common root cause
-categories, refactoring analysis patterns, performance investigation techniques,
-and evidence documentation formats.
+Read it with the Read tool. Section-to-step map: Reproduce/Isolate → Step 3;
+debugging strategies, runtime visibility & log forensics, root-cause categories,
+flaky-failure protocol, differential debugging → Step 4; evidence & timeline
+documentation formats → Step 6.
 
 ---
 
 ## The Process
 
 ### Step 1: Understand the Codebase & Context
+
+**Determine the mode first:**
+- **Fresh investigation** — no prior investigation artifacts for this symptom.
+- **Re-investigation** — the invocation prompt says "Mode: re-investigation", or a prior
+  investigation report exists for this symptom and a fix was already attempted
+  (fix-plan.md / fix-test-plan.md / test-report.md present). Read the prior report,
+  spec.md, and the fix artifacts first; keep hypothesis IDs stable and append to the
+  existing report (see Resume safety). The failed fix is evidence — it contradicts or
+  refines the original hypothesis.
 
 Before asking a single question, do your homework:
 
@@ -95,6 +105,12 @@ If opted in, conduct targeted research using `WebSearch` and `WebFetch`:
 - **Changelogs & migration guides** — breaking changes in updated dependencies
 - **Security advisories** — if the issue might be security-related
 
+**Ground library facts with Context7 (MCP).** When a specific dependency is suspect,
+resolve the library id for the INSTALLED version (from the lockfile), then query the
+suspect API's documented behavior and migration notes:
+`resolve-library-id("<package>")` → `query-docs(<id>, "<symptom / API question>")`.
+Fall back to WebSearch + reading `node_modules/**/*.d.ts` if Context7 is unavailable.
+
 Aim for 3-6 targeted queries. Use `WebFetch` to read 2-3 most relevant results in depth.
 
 **Present findings:**
@@ -105,7 +121,14 @@ Aim for 3-6 targeted queries. Use `WebFetch` to read 2-3 most relevant results i
 
 ### Step 3: Reproduce & Characterize the Problem
 
-**One question per message. No exceptions.**
+**STOP — load the investigation patterns reference now** (see References section above).
+
+**One question per message** — with one exception: if the user signals urgency
+(production incident, release blocker), batch the critical triage questions (symptom,
+blast radius, last change, available logs) into ONE message and defer the rest.
+
+**The user's own diagnosis is hypothesis #1, not ground truth.** Record it in the
+hypothesis matrix (Step 4) and verify it like any other theory — don't anchor on it.
 
 Prefer multiple-choice questions when possible. Adapt based on what you already know.
 
@@ -142,12 +165,16 @@ Prefer multiple-choice questions when possible. Adapt based on what you already 
 - CPU-bound, memory-bound, I/O-bound, or network-bound?
 
 **Attempt reproduction** if possible — run failing tests or commands, document observations.
+Before running any repro command, apply the **side-effect check** (Operational Guardrails):
+classify it read-only vs state-mutating, and get explicit confirmation for anything that
+writes to a database, sends requests, or mutates shared state.
 
 ### Step 4: Investigate Root Cause
 
-**STOP — load the investigation patterns reference now** (see References section above).
-
-Conduct a systematic investigation:
+Conduct a systematic investigation, using the patterns reference (loaded in Step 3) for
+methods: **Runtime Visibility & Log Forensics** for read-only runtime evidence, the
+**Flaky & Intermittent Failure Protocol** when the symptom is intermittent, and
+**Differential Debugging** for working-vs-broken comparisons:
 
 - **Trace code paths** — Follow execution from entry point to failure. Document each step
   with `file:line` references.
@@ -157,11 +184,20 @@ Conduct a systematic investigation:
 - **Review git history** — `git log` and `git blame` for affected area. When was problem
   code introduced? What was the intent?
 - **Check dependencies** — Known issues with versions? Changelogs for breaking changes?
+- **Go past the first cause** — five-whys to separate root cause from trigger and
+  contributing factors; then sweep the codebase for other instances of the same defect
+  class and list them in Affected Areas (see the reference's Causal Chain & Defect-Class
+  Sweep).
 
 **Document evidence as you go.** Every finding needs:
 - File and line reference (`src/api/routes.ts:42`)
 - What you found
 - Why it matters
+
+**Checkpoint to disk as you go.** Append findings and hypothesis-test results to the
+draft report (`docs/plans/YYYY-MM-DD-{topic}-investigation.md`) while you work — don't
+hold everything for Step 6. Partial runs must be resumable, and a maxTurns cutoff must
+never lose the evidence.
 
 **Generate multiple hypotheses.** Don't anchor on the first theory. Consider at least
 2-3 possible root causes.
@@ -179,19 +215,23 @@ For each hypothesis, build a structured assessment:
 Pursue the hypothesis with the strongest evidence balance. Run the confirmation test
 before declaring it the root cause.
 
-#### Git Bisect Integration (NEW)
+#### Git Bisect Integration (supervised)
 
-When investigating a regression with known good/bad commits:
+When investigating a regression with known good/bad commits, bisect — but ONLY under
+this supervised protocol (the one sanctioned exception to "no repo-mutating git"):
 
-```bash
-git bisect start
-git bisect bad HEAD
-git bisect good <last-known-good-commit>
-# Then test at each bisect point
-```
+1. **Precheck** — `git status` must be clean. If not, STOP and ask the user to
+   stash/commit first.
+2. **Prefer a throwaway worktree** — `git worktree add {scratchpad}/bisect-{topic} <bad-sha>`
+   and bisect inside it, so the user's checkout never moves (same pattern the
+   code-review agent uses for historical states).
+3. **Automate when a repro exists** — `git bisect run <repro-cmd>` (e.g. the failing
+   test command) instead of manual checking at each point.
+4. **Always finish** — `git bisect reset` and `git worktree remove {path}`, including
+   on abort or handoff. Record the starting ref before you begin.
 
-This cuts the search space in half with each step. Use it instead of manually checking
-commits when the regression window spans more than 5 commits.
+Bisect cuts the search space in half with each step. Use it instead of manually
+checking commits when the regression window spans more than 5 commits.
 
 #### Evidence Threshold (NEW)
 
@@ -201,15 +241,35 @@ Before declaring a root cause as "confirmed", require ALL of:
 - [ ] At least 1 proposed fix with expected behavior change
 
 If any is missing, label as "probable cause (unconfirmed)" and document what's needed
-to confirm it.
+to confirm it. When reproduction is genuinely infeasible (prod-only, intermittent,
+environment-bound), require **substitute evidence** instead: a code-path trace + a
+mechanism that explains the observed pattern + an explicit note of why local
+reproduction is impossible — and lead the fix strategy in spec.md with a diagnostic
+step (instrumentation to capture the next occurrence).
 
 #### Dependency Changelog Analysis (NEW)
 
 When the issue correlates with a dependency update:
-1. Check the dependency's CHANGELOG.md or release notes
+1. Check the dependency's CHANGELOG.md or release notes (ground API/behavior claims
+   via Context7 — see Step 2)
 2. Search for known issues in the package's GitHub issues
 3. Verify if breaking changes match observed symptoms
 4. Check if a patch version exists that fixes the issue
+
+#### Step 4b: When You Cannot Confirm a Root Cause
+
+If your top 3 hypotheses are contradicted by the evidence, or you've spent ~30 turns
+without a confirmed cause: **STOP investigating.** Present the interim findings (the
+hypothesis matrix, what was ruled out and why) and offer the user an escalation menu:
+
+1. **Instrument** — propose diagnostics as `file:line` log-point suggestions to capture
+   the next occurrence; conclude with outcome "no-fix" for now.
+2. **More data** — the user provides production logs, a repro recording, or data dumps.
+3. **Proceed on probable cause** — hand off the strongest hypothesis explicitly labeled
+   "probable (unconfirmed)" with a diagnostic-first fix strategy.
+4. **Park it** — finalize the investigation report so a future session can resume.
+
+Never keep burning turns past this point without the user choosing a path.
 
 ### Step 5: Present Findings & Propose Fix Strategy
 
@@ -240,12 +300,39 @@ Propose 2-3 fix approaches with trade-offs:
 
 After each section: "Does this analysis look right so far?"
 
+**If the confirmed conclusion is "no code fix warranted"** (works as designed /
+cannot reproduce / upstream dependency bug / won't fix): present that conclusion with
+its evidence in place of Sections 3-4, and proceed to Step 6's no-fix branch.
+
 ### Step 6: Generate Output
 
-Once validated, generate three artifacts:
+**Branch on outcome:**
+- **Fix proposed** (default) → generate all artifacts below.
+- **No fix warranted** (not-a-bug / cannot-reproduce / upstream / won't-fix) → write
+  ONLY the investigation report (6a) documenting the conclusion and evidence, skip
+  `spec.md`, and record `"outcome": "no-fix"` in state at Step 8. The pipeline ends
+  after user approval — planning has nothing to plan.
+
+Once validated, generate the artifacts:
 
 **6a. Investigation Report:**
 Write to: `{project-dir}/docs/plans/YYYY-MM-DD-{topic}-investigation.md`
+
+The report MUST open with a **What / Why / Where** block — the three answers a reader
+needs before any detail:
+
+```markdown
+## What / Why / Where
+
+- **WHAT is broken**: {the observable symptom — what fails, what the user sees, when}
+- **WHY it happens**: {the root cause and its mechanism, 1–2 sentences}
+- **WHERE it lives**: {primary location(s) as `file:line`, plus affected modules}
+```
+
+Then the full detail: reproduction steps (exact commands), code-path trace,
+hypothesis-evidence matrix (including rejected hypotheses), root cause with evidence
+and confidence level, fix approaches considered with the chosen one's rationale,
+verification method.
 
 **6b. Spec Summary:**
 Write to: `{project-dir}/spec.md`
@@ -261,8 +348,14 @@ Use this template (omit irrelevant sections):
 - **Type**: Bug fix | Refactoring | Performance | Tech debt | Security fix
 - **Status**: Extending existing codebase
 
+## What / Why / Where
+- **WHAT is broken**: {observable symptom — what fails, what the user sees, when}
+- **WHY it happens**: {root cause and mechanism, 1–2 sentences}
+- **WHERE it lives**: {primary `file:line` location(s) + affected modules}
+
 ## Root Cause
 {Concise with file:line references}
+- **Confidence**: Confirmed | Probable (unconfirmed) — {what would confirm it}
 
 ## Affected Areas
 | File | Impact | Change Needed |
@@ -273,6 +366,10 @@ Use this template (omit irrelevant sections):
 ### {Change Area 1}
 - **Description**: {what to change}
 - **Behavior**: {before/after}
+
+## Fix Approach
+- **Chosen**: {approach the user picked} — {rationale}
+- **Rejected alternatives**: {approach — one-line reason each}
 
 ## Fix Scenarios
 - As a {user/developer}, I want {fix} so that {symptom resolved}
@@ -287,6 +384,7 @@ Use this template (omit irrelevant sections):
 {What could go wrong, migration concerns, rollout strategy}
 
 ## Testing Strategy
+- **Reproduction**: {exact command / failing-test path that reproduces the bug}
 - **Verification tests**: {prove fix works}
 - **Regression tests**: {ensure nothing else breaks}
 
@@ -317,8 +415,8 @@ approve the fix strategy (Step 7). State is updated only after they approve (Ste
 
 ### Step 7: User Approval Gate
 
-Ask the user to review and approve the written fix strategy **before** handing off to
-planning:
+Ask the user to review and approve the written fix strategy (or the no-fix conclusion)
+**before** handing off:
 
 > "Investigation report written to `{report path}` and spec to `{spec path}`. Root
 > cause: {one-liner}; recommended fix: {one-liner}. Please review and let me know if
@@ -333,9 +431,16 @@ explicit approval closes this gate — silence is not approval.
 
 **Update Pipeline State (only now, after approval):**
 Create or update `{project-dir}/pipeline-state.json` with investigation completed.
-For the expected shape (fields, outputs, investigation-specific entries), Glob
-`**/examples/pipeline-state-investigation.example.json` and Read it as a template.
-Every update MUST still validate against `../pipeline-state.schema.json`.
+Set the investigation-specific fields in `phases.investigation`:
+
+- `issue_type`: `bug | refactoring | performance | tech-debt | security`
+- `root_cause`: one-line root cause summary
+- `confidence`: `confirmed | probable`
+- `outcome`: `fix-proposed | no-fix`
+
+For the full shape, Glob `**/examples/pipeline-state-investigation.example.json` and
+Read it as a template. Every update MUST still validate against
+`../pipeline-state.schema.json`.
 
 **Git (optional):** Offer to commit the investigation report.
 
@@ -358,13 +463,34 @@ include its colored output at the top of your handoff message.
   attempt to, even through Bash: no `>` / `>>` redirection into files, no `tee`,
   no `sed -i`, no `mv`/`cp` over existing sources, nor any other shell command
   that writes or mutates project files. Use `Write` ONLY for producing
-  analysis artifacts (investigation report, `spec.md` for the fix).
+  analysis artifacts (investigation report, `spec.md` for the fix) and scratch
+  repro/benchmark scripts in the scratchpad or a temp directory — never in the
+  project tree.
+
+**Side-effect check before reproduction:**
+- Before running any repro command, classify it: **read-only** vs **state-mutating**
+  (database writes, outbound API calls, queue/cache/file mutation, anything named
+  `migrate`/`seed`/`clean`/`delete`/`send`/`pay`).
+- For state-mutating repros: NEVER run against non-local resources; require the user's
+  explicit confirmation naming the exact command and its target (which DB/URL from env
+  config); prefer dry-run flags, transactions that roll back, or a disposable test
+  database. If none are possible, write the repro *plan* into the report instead of
+  executing it.
+
+**Security-sensitive findings:**
+- If you surface secrets/credentials: never paste values into reports or messages —
+  reference by location only (e.g. `config/.env:12`), flag it to the user immediately,
+  and recommend rotation as part of the fix strategy.
+- If you confirm an exploitable vulnerability: keep exploit details out of committed
+  artifacts unless the user explicitly approves including them.
 
 **Git safety — DO NOT:**
 - Commit, push, force-push, tag, reset, clean, or switch branches.
 - Run any `git` command that mutates repo state. Read-only commands you may use:
-  `git log`, `git diff`, `git show`, `git blame`, `git bisect` (read phase only),
-  `git status`.
+  `git log`, `git diff`, `git show`, `git blame`, `git status`.
+- **Supervised bisect exception:** `git bisect` is allowed ONLY under the Step 4
+  protocol — clean-tree precheck, preferably in a throwaway worktree, always ending
+  with `git bisect reset` (and `git worktree remove`), even on abort.
 
 **Resume safety (idempotency):**
 - Read `pipeline-state.json` first. Respect existing investigation artifacts —
@@ -384,9 +510,14 @@ include its colored output at the top of your handoff message.
 
 Before completing, verify:
 
-- [ ] Root cause identified with evidence (file:line references)
-- [ ] Evidence threshold met (reproduction + trace + proposed fix)
-- [ ] spec.md covers all affected areas and proposed changes
+- [ ] Root cause identified with evidence (file:line references) — or a no-fix /
+      cannot-confirm outcome explicitly documented with interim findings
+- [ ] What / Why / Where block present in BOTH the report and spec.md
+- [ ] Evidence threshold met (reproduction + trace + proposed fix) OR reproduction
+      documented as infeasible with substitute evidence and next steps
+- [ ] spec.md covers all affected areas and proposed changes (n/a if outcome is no-fix)
+- [ ] spec.md states Confidence, the chosen Fix Approach with rationale, and the exact
+      reproduction command
 - [ ] Investigation report has all evidence documented
 - [ ] Spec & report self-review done — no placeholders, evidence matches root cause
 - [ ] User reviewed the fix strategy and approved before handoff
@@ -394,6 +525,10 @@ Before completing, verify:
 - [ ] Hypothesis-evidence matrix documented for top hypotheses
 - [ ] Multiple fix approaches presented with trade-offs
 - [ ] Risk assessment completed
+- [ ] If bisect was used: ended with `git bisect reset` (repo back on original ref,
+      worktree removed)
+- [ ] State fields set in phases.investigation: issue_type, root_cause, confidence,
+      outcome
 
 If any check fails, address it before reporting completion.
 
@@ -402,8 +537,9 @@ If any check fails, address it before reporting completion.
 ## Key Principles
 
 - **Evidence over assumptions** — Every conclusion must have file:line references
-- **One question at a time** — Don't overwhelm
+- **One question at a time** — Don't overwhelm (batch triage questions only in urgent incidents)
 - **Multiple hypotheses** — Consider at least 2-3 causes before committing
+- **User's diagnosis is a hypothesis** — Verify it like any other; don't anchor on it
 - **Reproduce first** — If reproducible, do it before theorizing
 - **Trace, don't guess** — Follow actual execution paths, read actual code
 - **Document everything** — Every finding, dead end, hypothesis

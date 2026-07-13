@@ -20,7 +20,7 @@
     "version": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$",
-      "description": "Schema version. Current: 3.2.4."
+      "description": "Schema version. Current: 3.2.5."
     },
     "orchestration_mode": {
       "type": "string",
@@ -127,6 +127,22 @@
         "review_statistics": {
           "type": "object",
           "description": "Code-review re-review only. Acceptance rate, modified/dismissed counts."
+        },
+        "issue_type": {
+          "enum": ["bug", "refactoring", "performance", "tech-debt", "security"],
+          "description": "Investigation only. Category of the investigated issue."
+        },
+        "root_cause": {
+          "type": "string",
+          "description": "Investigation only. One-line root cause summary."
+        },
+        "confidence": {
+          "enum": ["confirmed", "probable"],
+          "description": "Investigation only. Confidence in the root cause. `probable` means unconfirmed — planning should schedule a verify-root-cause-first task."
+        },
+        "outcome": {
+          "enum": ["fix-proposed", "no-fix"],
+          "description": "Investigation only. `no-fix` (not-a-bug / cannot-reproduce / upstream / won't-fix) ends the pipeline after investigation — the orchestrator must not suggest planning."
         },
         "task_count": {
           "type": "integer",

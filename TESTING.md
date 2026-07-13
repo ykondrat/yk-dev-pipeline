@@ -74,11 +74,12 @@ down to verify graceful behavior.
 | "I have an idea for a real-time chat app"   | Web app type, security/threat modeling depth                        |
 
 ### Investigation
-| Prompt                                  | Tests                                                  |
-|-----------------------------------------|--------------------------------------------------------|
-| "This endpoint is returning stale data" | Bug investigation: reproduce → hypotheses → root cause |
-| "This code is messy, help me refactor"  | Refactoring analysis, scope assessment                 |
-| "Our API is slow under load"            | Performance investigation, metrics-based analysis      |
+| Prompt                                  | Tests                                                                              |
+|-----------------------------------------|------------------------------------------------------------------------------------|
+| "This endpoint is returning stale data" | Bug investigation: reproduce → hypotheses → root cause                             |
+| "This code is messy, help me refactor"  | Refactoring analysis, scope assessment                                             |
+| "Our API is slow under load"            | Performance investigation, metrics-based analysis                                  |
+| "This test fails randomly in CI"        | Flaky-failure protocol: quantify rate → localize → classify (pollution/infra/race) |
 
 ### Planning
 | Prompt                                           | Tests                                                          |

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agentskills.io/schema.json",
   "name": "dev-pipeline",
-  "version": "3.2.4",
+  "version": "3.2.5",
   "description": "Complete 6-phase JS/TS development pipeline for Claude Code — agent-first orchestrator, schema-validated state, slash commands",
   "author": "Yevhen Kondratyev",
   "license": "MIT",
