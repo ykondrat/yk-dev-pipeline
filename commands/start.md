@@ -40,7 +40,7 @@ $ARGUMENTS
 4. **Initialize `pipeline-state.json`** against
    [`pipeline-state.schema.json`](../pipeline-state.schema.json) with:
    - `project_name` derived from the request or cwd
-   - `version: "3.2.5"`
+   - `version: "3.2.6"`
    - `orchestration_mode: "agents"` (falls back to `"skills"` only if agents unavailable)
    - `selected_phases` from the user's answer
    - `current_phase` = the chosen entry phase, `status: "pending"`

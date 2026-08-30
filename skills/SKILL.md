@@ -4,7 +4,7 @@ description: >
   Agent-first orchestrator for the 6-phase JS/TS development pipeline: brainstorm
   (or investigation), planning, implementation, code-review, testing,
   documentation. Invokes the 7 phase agents via the Task tool, runs parallel code
-  review, and manages pipeline-state.json against the v3.2.5 schema. Agents run in
+  review, and manages pipeline-state.json against the v3.2.6 schema. Agents run in
   isolated context windows with scoped tools and per-phase model selection.
   Semi-automatic — suggests the next step, the user confirms. Triggers on:
   "start a new project", "build me a...", "let's develop...", "new feature",
@@ -195,7 +195,7 @@ Write a minimal initial state that validates against the schema:
 {
   "project_name": "{derived}",
   "created_at": "{ISO}",
-  "version": "3.2.5",
+  "version": "3.2.6",
   "orchestration_mode": "agents",
   "selected_phases": ["{phases from Step 1}"],
   "current_phase": "{first selected phase}",

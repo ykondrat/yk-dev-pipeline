@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Complete 6-phase JS/TS development pipeline for Claude Code — from brainstorm (or investigation) to production-ready, tested, documented code. Ships 7 phase agents, an orchestrator skill, 5 slash commands, and a validated state schema.",
-    "version": "3.2.5"
+    "version": "3.2.6"
   },
   "plugins": [
     {
       "name": "dev-pipeline",
       "source": ".",
       "description": "Agent-first 6-phase JS/TS development pipeline: independent agents for each phase, parallel code review, scoped tools, schema-validated state. Ships an orchestrator skill and five slash commands (/start, /continue, /status, /review, /reset).",
-      "version": "3.2.5",
+      "version": "3.2.6",
       "category": "development",
       "tags": ["typescript", "javascript", "code-review", "testing", "documentation", "pipeline", "investigation", "debugging", "agents", "parallel-review", "slash-commands", "schema"]
     }

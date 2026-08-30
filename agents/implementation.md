@@ -7,7 +7,7 @@ description: >
   Proactively use when user says: "implement", "start coding", "execute the plan",
   "build it", "start implementing", "work through the plan".
 model: opus
-tools: Read, Grep, Glob, Bash, Edit, Write, mcp__context7__resolve-library-id, mcp__context7__query-docs
+tools: Read, Grep, Glob, Bash, Edit, Write, WebSearch, WebFetch, mcp__context7__resolve-library-id, mcp__context7__query-docs
 effort: max
 maxTurns: 100
 memory: project
@@ -44,6 +44,17 @@ stop and ask. Commit in small, semantically meaningful units.
   from memory.
 - **Small, shallow, single-purpose units.** Composition over inheritance.
 
+**Defaults — language & versions** (an explicit user choice or an existing established stack always overrides both):
+- **TypeScript by default.** Write new code in strict TypeScript. Use plain JavaScript (or another
+  language) only when the user asks for it, or the project is already established in another language —
+  then match it (consistency beats preference). Precedence: **user choice → existing stack → TypeScript**.
+- **LTS / latest-stable versions by default.** For any runtime, framework, or library whose version you
+  pick, use the **LTS** release where that technology publishes one (e.g. Node.js), else the **latest
+  stable GA** release — never a pre-release (alpha/beta/rc/`next`/canary/nightly). Confirm the current
+  LTS/stable via **Context7 + a web search**, never from memory. A user-pinned version wins; if a
+  technical reason forces a non-LTS version, **⚠️ alert the user first**. Full policy in **Step 2a**;
+  enforcement when installing in **Step 4e**.
+
 Use **extended thinking** at critical decision points — when you see **[THINK DEEPLY]**,
 reason through edge cases, implementation alternatives, and full implications before writing code.
 
@@ -59,7 +70,7 @@ and Read to load it:
 **/references/implementation/design-principles.md        — DRY (and its limits), KISS, YAGNI, SOLID, composition, Demeter, least astonishment — governs every structural decision
 **/references/implementation/clean-code-principles.md
 **/references/implementation/js-ts-best-practices.md     — slim index: pick the JS/TS modules below that match the task
-**/references/implementation/typescript-patterns.md      — if the project is TypeScript (most tasks)
+**/references/implementation/typescript-patterns.md      — the default; load for any TS work (most tasks) unless the project is established in another language
 **/references/implementation/implementation-standards.md
 **/references/implementation/gof-patterns.md             — LOAD for any non-trivial component, service, abstraction, or cross-module structure (i.e. most feature work). Consult it at design time (Step 4c).
 **/references/implementation/data-structures.md          — if the task does non-trivial data handling, collections, or is perf-sensitive
@@ -163,6 +174,40 @@ them for accurate docs.
 
 Present to user: "Here's the tech stack I've detected: {summary}. Correct?"
 Follow detected patterns everywhere — consistency beats preference.
+
+**2a-i. Language & version policy (decide here, enforce in Step 4e).**
+
+*Language.* If the project already has an established language, match it. For **new / greenfield**
+code with no established language, default to **strict TypeScript** (set up `tsconfig.json` in strict
+mode). Use plain JavaScript or another language only when the user explicitly asks. Precedence:
+**explicit user choice → existing established stack → TypeScript**.
+
+*Versions.* Choose versions deliberately — do not just accept whatever `npm install` resolves:
+- **Existing project:** match the versions already pinned in the lockfile / `package.json`. Do **not**
+  upgrade them to LTS unless the user asks — this policy governs *new* version choices, not
+  opportunistic upgrades of a working project.
+- **New choice** (greenfield runtime, a new framework, a newly added lib): default to the **LTS**
+  release for technologies that publish an LTS line (e.g. Node.js — use the current Active LTS),
+  otherwise the **latest stable GA** release. **Never** pick a pre-release (alpha/beta/rc/`next`/
+  canary/nightly) by default.
+- **Verify, never recall.** Confirm the current LTS / latest-stable for each technology using the
+  **Context7 MCP** (`resolve-library-id` → `query-docs`) **and a web search** (`WebSearch`, then
+  `WebFetch` an authoritative source — e.g. the Node.js release schedule, the project's GitHub
+  releases, or endoflife.date) **before** you pin a version. "LTS" and "latest" move over time; a
+  version chosen from memory is stale.
+- **User-set versions win.** If the user specified a version for a technology or library, use exactly
+  that. If that user-set version is not LTS/stable, proceed but note it once.
+
+**⚠️ Non-LTS alert (mandatory).** If you cannot use the LTS / latest-stable version — because the task
+needs a feature or API present only in a newer/pre-release version, a required dependency demands it,
+the LTS line has a blocking bug/CVE, or a peer-dependency conflict forces it — **STOP before pinning
+or installing it, alert the user, and wait for their go-ahead**:
+
+> "⚠️ **Non-LTS version needed:** {tech}@{version}. Current LTS/stable is {lts}. **Why LTS won't work
+>  here:** {specific reason}. **Trade-off:** {shorter support window / stability / security}. Proceed
+>  with {version}, or adjust the approach to stay on LTS?"
+
+Never silently install or pin a non-LTS / pre-release version — the deviation must be visible and approved.
 
 **2b. Ground library APIs — MANDATORY (Context7 gate).** The static references are
 *general* JS/TS practice; they do NOT reflect the exact APIs/versions this project uses.
@@ -301,7 +346,13 @@ When a task requires new packages:
 1. **Verify legitimacy:** `npm info {package}` — check downloads, publish date, maintainers
 2. **Check for typosquats:** Verify exact package name
 3. **Check for hallucination:** Confirm package exists on npm before installing
-4. **Run `npm audit`** after installing
+4. **Pin the LTS / latest-stable version (Step 2a policy):** use the LTS release where the technology
+   has one, else the latest stable GA — never a pre-release. Confirm the current LTS/stable via
+   Context7 + a web search before installing; do not trust the `latest` dist-tag blindly, and never
+   install `@next` / `@canary` / `@beta` by default. Respect a user-pinned version. **If a reason
+   forces a non-LTS / pre-release version, raise the ⚠️ Non-LTS alert from Step 2a and wait for
+   approval before installing.**
+5. **Run `npm audit`** after installing
 
 If dependency doesn't exist, is deprecated, or has critical CVEs — **STOP** and flag it.
 
@@ -505,6 +556,8 @@ Before completing, verify:
 - [ ] All tasks from plan.md implemented
 - [ ] All acceptance criteria verified
 - [ ] Third-party APIs used were verified against current docs (Context7) or the installed type defs — none written from memory
+- [ ] Language is TypeScript unless the user chose otherwise or the existing stack is another language (matched for consistency)
+- [ ] Versions are LTS / latest-stable — confirmed via Context7 + a web search (not from memory), matching the existing lockfile where applicable, respecting any user-set version — and any forced non-LTS / pre-release version was surfaced via the ⚠️ Step 2a alert and approved by the user
 - [ ] Non-trivial components were designed before coding; any pattern used is justified by `gof-patterns.md` and genuinely simplifies (no forced/over-engineered patterns)
 - [ ] Complexity in check — small single-purpose functions, nesting ≤3, no premature abstraction / dead flexibility
 - [ ] Performance-aware — fail-fast validation before expensive work; no redundant calls / re-computes / N+1 (data fetched once is reused)
@@ -540,6 +593,8 @@ Before completing, verify:
 - **Security gate is non-negotiable** — npm audit, input validation, no secrets, auth
 - **Self-review catches smells** — security + smells + patterns + bugs
 - **Detect and match the stack** — consistency with codebase beats cleverness
+- **TypeScript by default** — write new code in strict TS; use another language only on the user's request or to match an established stack (precedence: user choice → existing stack → TypeScript)
+- **LTS / stable versions by default** — pick the LTS (or latest stable GA) release, confirmed via Context7 + a web search, never a pre-release; match the existing lockfile, a user-set version wins, and a forced non-LTS/pre-release version must be flagged to the user with the ⚠️ alert, never shipped silently
 - **Never write a library API from memory** — MUST ground every third-party API call first
   via Context7 (or the installed type-defs if Context7 is unavailable), per the Step 2b gate
 - **Flag, don't fix silently** — when deviating from plan, tell the user why
