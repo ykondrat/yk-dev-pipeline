@@ -1,6 +1,6 @@
 # Investigation Patterns Reference
 
-> **When to load:** Loaded by the investigation agent before Step 3 (Reproduce & Characterize). Provides systematic approaches for debugging, root cause analysis, refactoring assessment, and performance investigation in JavaScript/TypeScript projects. Section-to-step mapping: Reproduce/Isolate → Step 3; Trace/Hypothesize/Verify plus the root-cause categories and debugging strategies → Step 4; Evidence/Timeline documentation → Step 6.
+When to load: Loaded by the investigation agent before Step 3 (Reproduce & Characterize). Provides systematic approaches for debugging, root cause analysis, refactoring assessment, and performance investigation in JavaScript/TypeScript projects. Section-to-step mapping: Reproduce/Isolate → Step 3; Trace/Hypothesize/Verify plus the root-cause categories and debugging strategies → Step 4; Evidence/Timeline documentation → Step 6.
 
 ## Table of Contents
 
@@ -32,9 +32,9 @@ Reproduce → Isolate → Trace → Hypothesize → Verify → Document
 
 Before any analysis, confirm you can trigger the issue:
 
-- **Exact reproduction**: Follow the reported steps verbatim
-- **Minimal reproduction**: Strip away unrelated parts until you have the smallest case
-- **Automated reproduction**: Write a failing test if possible — this becomes your
+- EXACT REPRODUCTION: Follow the reported steps verbatim
+- MINIMAL REPRODUCTION: Strip away unrelated parts until you have the smallest case
+- AUTOMATED REPRODUCTION: Write a failing test if possible — this becomes your
   verification test later
 
 ```typescript
@@ -55,10 +55,10 @@ If you can't reproduce:
 
 Narrow down the failure to the smallest possible scope:
 
-- **Binary search**: Comment out half the code. Does the problem persist? Narrow further.
-- **Input isolation**: What's the minimal input that triggers the issue?
-- **Component isolation**: Does the component fail independently or only in context?
-- **Dependency isolation**: Does the issue persist with mocked dependencies?
+- BINARY SEARCH: Comment out half the code. Does the problem persist? Narrow further.
+- INPUT ISOLATION: What's the minimal input that triggers the issue?
+- COMPONENT ISOLATION: Does the component fail independently or only in context?
+- DEPENDENCY ISOLATION: Does the issue persist with mocked dependencies?
 
 ### 3. Trace
 
@@ -67,7 +67,7 @@ Follow the execution path step by step:
 - Start from the entry point (HTTP handler, CLI command, event listener, user action)
 - Read each function in the call chain
 - Note every data transformation
-- Document the path with `file:line` references
+- Document the path with file:line references
 
 ```text
 Request flow for POST /api/users:
@@ -87,7 +87,7 @@ Generate multiple hypotheses for the root cause:
 | H2: Input encoding issue            | Error mentions invalid chars   | Works in Postman         | Compare raw request bodies       |
 | H3: Middleware strips +             | Express URL-decodes by default | Other fields with + work | Log body before/after middleware |
 
-**Rule: Consider at least 2-3 hypotheses before investigating the first one.**
+Rule: Consider at least 2-3 hypotheses before investigating the first one.
 
 ### 5. Verify
 
@@ -100,12 +100,12 @@ Confirm the root cause definitively:
 
 ### 6. Document
 
-Open the investigation report with a **What / Why / Where** block — the three answers
+Open the investigation report with a What / Why / Where block — the three answers
 a reader needs before any detail:
 
-- **WHAT is broken** — the observable symptom: what fails, what the user sees, when
-- **WHY it happens** — the root cause and its mechanism, 1–2 sentences
-- **WHERE it lives** — primary `file:line` location(s) plus affected modules
+- WHAT IS BROKEN — the observable symptom: what fails, what the user sees, when
+- WHY IT HAPPENS — the root cause and its mechanism, 1–2 sentences
+- WHERE IT LIVES — primary file:line location(s) plus affected modules
 
 Then record everything else:
 - Reproduction steps
@@ -122,16 +122,16 @@ Then record everything else:
 
 When you don't know where the problem is, bisect:
 
-**Code bisection:**
+Code bisection:
 - Comment out the second half of the suspect function
 - Does the problem persist? It's in the first half. Otherwise, second half.
 - Repeat until you find the exact line
 
-**Git bisection (supervised protocol):**
+Git bisection (supervised protocol):
 
-1. **Precheck:** run `git status` — the working tree must be clean. If it is not,
+1. Precheck: run git status — the working tree must be clean. If it is not,
    STOP and ask the user how to proceed (never stash or discard their changes).
-2. **Prefer a throwaway worktree** so the user's checkout never moves:
+2. PREFER A THROWAWAY WORKTREE so the user's checkout never moves:
 
 ```bash
 git worktree add {scratchpad}/bisect-<topic> <bad-sha>
@@ -150,14 +150,14 @@ git bisect bad
 # Repeat until git identifies the first bad commit
 ```
 
-3. **ALWAYS clean up — including on abort:**
+3. ALWAYS clean up — including on abort:
 
 ```bash
 git bisect reset
 git worktree remove {scratchpad}/bisect-<topic>
 ```
 
-**Dependency bisection:**
+Dependency bisection:
 - Remove half the dependencies (or mock them)
 - Does the problem persist? Narrow further.
 
@@ -166,7 +166,7 @@ git worktree remove {scratchpad}/bisect-<topic>
 You cannot edit source files during an investigation — get runtime visibility without
 touching them.
 
-**1. Environment-variable-driven verbosity (no source edits needed):**
+1. Environment-variable-driven verbosity (no source edits needed):
 
 ```bash
 DEBUG=* node app.js                          # All debug-namespace logging (debug package)
@@ -176,7 +176,7 @@ NODE_OPTIONS="--stack-trace-limit=100 --trace-warnings --unhandled-rejections=st
 LOG_LEVEL=debug npm start                    # Framework log level (LOG_LEVEL, PINO_LOG_LEVEL, etc.)
 ```
 
-**2. Instrumentation lives ONLY outside source files:**
+2. Instrumentation lives ONLY outside source files:
 
 - Write scratch repro scripts to the scratchpad directory that import the suspect
   functions and log around the call sites:
@@ -191,13 +191,13 @@ const result = processOrder(input);
 console.log('[repro] result:', JSON.stringify(result));
 ```
 
-- Or attach a debugger: run with `node --inspect` (or `node --inspect-brk`) and set
+- Or attach a debugger: run with node --inspect (or node --inspect-brk) and set
   breakpoints/logpoints in Chrome DevTools — logpoints print values with zero code
   changes.
 
-**3. When source-level logging would genuinely be needed:**
+3. When source-level logging would genuinely be needed:
 
-Do NOT add it. Record the proposed log points as `file:line` instrumentation
+Do NOT add it. Record the proposed log points as file:line instrumentation
 suggestions in the investigation report, for the implementation phase to add:
 
 ```text
@@ -206,29 +206,29 @@ Instrumentation suggestions (for implementation phase):
 - src/validation/order.ts:8 — log rejected payloads with reason
 ```
 
-> **Permitted artifacts:** scratch repro/benchmark scripts in a scratchpad directory
-> are allowed investigation artifacts. Source files are not — never insert logging
-> into production code.
+Permitted artifacts: scratch repro/benchmark scripts in a scratchpad directory
+are allowed investigation artifacts. Source files are not — never insert logging
+into production code.
 
 ### Log Forensics
 
 Mine the logs that already exist before creating any new visibility:
 
-1. **Locate log sources** — application log files, CI job output, container logs
-   (`docker logs <id>`, `kubectl logs <pod>`), monitoring/platform dashboards.
-2. **Find the FIRST occurrence** — grep for the earliest instance of the error;
+1. LOCATE LOG SOURCES — application log files, CI job output, container logs
+   (docker logs <id>, kubectl logs <pod>), monitoring/platform dashboards.
+2. FIND THE FIRST OCCURRENCE — grep for the earliest instance of the error;
    the first occurrence is closer to the cause than the latest one:
 
 ```bash
 grep -rn "Cannot read property" logs/ | head -20
 ```
 
-3. **Build a timestamp-ordered error timeline** — order the events by timestamp and
+3. Build a timestamp-ordered error timeline — order the events by timestamp and
    record them using the [Timeline documentation](#timeline-documentation) pattern
    later in this file.
-4. **Correlate request/trace IDs** — follow one failing request's ID across services
+4. Correlate request/trace IDs — follow one failing request's ID across services
    to see where its path first diverges from a healthy request's.
-5. **Diff error rates before/after** the suspected change or deploy — a step-change
+5. Diff error rates before/after the suspected change or deploy — a step-change
    in rate at deploy time is strong evidence for that deploy.
 
 ### Rubber Duck Analysis
@@ -245,10 +245,10 @@ When stuck, explain the problem systematically:
 
 When analyzing a stack trace:
 
-1. **Start at the top** — the thrown error and message
-2. **Find your code** — skip framework/library frames to find the first line of your code
-3. **Read the call chain** — understand how execution got there
-4. **Check the bottom** — what initiated this call chain (HTTP request, timer, event)
+1. START AT THE TOP — the thrown error and message
+2. FIND YOUR CODE — skip framework/library frames to find the first line of your code
+3. READ THE CALL CHAIN — understand how execution got there
+4. CHECK THE BOTTOM — what initiated this call chain (HTTP request, timer, event)
 
 ```text
 Error: Cannot read property 'name' of undefined
@@ -259,12 +259,12 @@ Error: Cannot read property 'name' of undefined
     at Layer.handle (node_modules/express/lib/router/layer.js:95:5)
 ```
 
-**Common patterns:**
-- `Cannot read property X of undefined` — Something upstream returned undefined
-- `Maximum call stack size exceeded` — Infinite recursion
-- `ECONNREFUSED` — Service not running or wrong port
-- `ETIMEOUT` — Network or DNS issue
-- `ENOMEM` — Memory exhaustion
+Common patterns:
+- Cannot read property X of undefined — Something upstream returned undefined
+- Maximum call stack size exceeded — Infinite recursion
+- ECONNREFUSED — Service not running or wrong port
+- ETIMEOUT — Network or DNS issue
+- ENOMEM — Memory exhaustion
 
 ---
 
@@ -291,19 +291,19 @@ measured against.
 
 ### 2. Localize
 
-- **Alone vs full suite** — run the test file by itself; if it only fails inside the
-  full suite, suspect **test pollution** (shared state left by earlier tests).
-- **Serial vs parallel** — `npx jest --runInBand` vs default parallel workers; if
-  serial passes, suspect **concurrency** (shared ports, files, DB rows).
-- **Order shuffling** — `npx jest --randomize` (prints the seed for replay) or the
-  Vitest `sequence.shuffle` option with a fixed seed; failures only under specific
-  orders indicate **order dependence**.
+- ALONE VS FULL SUITE — run the test file by itself; if it only fails inside the
+  full suite, suspect TEST POLLUTION (shared state left by earlier tests).
+- SERIAL VS PARALLEL — npx jest --runInBand vs default parallel workers; if
+  serial passes, suspect CONCURRENCY (shared ports, files, DB rows).
+- ORDER SHUFFLING — npx jest --randomize (prints the seed for replay) or the
+  Vitest sequence.shuffle option with a fixed seed; failures only under specific
+  orders indicate ORDER DEPENDENCE.
 
 ### 3. Control Nondeterminism Sources — One at a Time
 
 Toggle each candidate independently and re-run the quantified loop after each:
 
-- Fake timers (`jest.useFakeTimers()` / `vi.useFakeTimers()`) — time dependence
+- Fake timers (jest.useFakeTimers() / vi.useFakeTimers()) — time dependence
 - Fixed seeds for random data — randomness dependence
 - Network stubbing (nock, msw) — real-network dependence
 - Fresh DB state per run — data-pollution dependence
@@ -313,14 +313,14 @@ Toggle each candidate independently and re-run the quantified loop after each:
 
 | Class | Signature | Next step |
 |-------|-----------|-----------|
-| **Test pollution** | Fails only in full suite or specific order | Find the polluting test; isolate/reset shared state |
-| **Infra flake** | Fails only on CI; network/timeout errors | Stub the flaky dependency; report the infra issue |
-| **Genuine product race** | Fails alone at some rate; timing-sensitive | Treat as a product bug — trace the race in source |
+| TEST POLLUTION | Fails only in full suite or specific order | Find the polluting test; isolate/reset shared state |
+| INFRA FLAKE | Fails only on CI; network/timeout errors | Stub the flaky dependency; report the infra issue |
+| GENUINE PRODUCT RACE | Fails alone at some rate; timing-sensitive | Treat as a product bug — trace the race in source |
 
 ### 5. Confirmation Rule
 
-A fix hypothesis for an intermittent bug counts as **confirmed only when the failure
-rate drops to 0 over at least the baseline run count** (baseline was 30 runs → verify
+A fix hypothesis for an intermittent bug counts as confirmed only when the failure
+rate drops to 0 over at least the baseline run count (baseline was 30 runs → verify
 with ≥30 clean runs). A single passing run proves nothing.
 
 ---
@@ -330,30 +330,30 @@ with ≥30 clean runs). A single passing run proves nothing.
 When something works in one setup and breaks in another, diff the two setups
 systematically instead of staring at the broken one:
 
-- **Version diff** — identify the last-good and first-bad version/commit (git
+- VERSION DIFF — identify the last-good and first-bad version/commit (git
   bisection above), then read only that delta.
-- **Environment diff** — Node version (`node --version`, `.nvmrc`), env vars
-  (capture `printenv | sort` on both sides and diff), OS, CI vs local.
-- **Config diff** — compare effective configuration (tsconfig, `.env` files,
+- ENVIRONMENT DIFF — Node version (node --version, .nvmrc), env vars
+  (capture printenv | sort on both sides and diff), OS, CI vs local.
+- CONFIG DIFF — compare effective configuration (tsconfig, .env files,
   framework config) between the working and broken setups.
-- **Code diff scoped to the suspect area:**
+- Code diff scoped to the suspect area:
 
 ```bash
 git diff <good>..<bad> -- src/orders/
 ```
 
-- **Dependency/lockfile diff** — compare resolved versions, not declared ranges:
+- Dependency/lockfile diff — compare resolved versions, not declared ranges:
 
 ```bash
 npm ls <pkg>                                 # Resolved version + who requires it
 git diff <good>..<bad> -- package-lock.json  # What actually changed in resolution
 ```
 
-**"Works on my machine" checklist:**
+"Works on my machine" checklist:
 
 - [ ] Same Node version on both sides?
-- [ ] Same lockfile actually installed? (`npm ci` vs stale `node_modules`)
-- [ ] Same env vars / `.env` contents?
+- [ ] Same lockfile actually installed? (npm ci vs stale node_modules)
+- [ ] Same env vars / .env contents?
 - [ ] Same OS / filesystem case-sensitivity?
 - [ ] Same data (DB fixtures, seeded state, caches)?
 - [ ] Same time zone / locale?
@@ -364,11 +364,11 @@ git diff <good>..<bad> -- package-lock.json  # What actually changed in resoluti
 
 ### Race Conditions
 
-**Symptoms:** Intermittent failures, works locally but fails in CI, timing-dependent
+Symptoms: Intermittent failures, works locally but fails in CI, timing-dependent
 
-**Look for:**
+Look for:
 - Shared mutable state accessed from async code
-- Missing `await` on promises
+- Missing await on promises
 - Event ordering assumptions
 - Database read-then-write without transactions
 - Concurrent requests modifying the same resource
@@ -395,30 +395,30 @@ async function incrementCounter(id: string) {
 
 ### Off-by-One Errors
 
-**Symptoms:** Missing first/last item, array index out of bounds, fence-post errors
+Symptoms: Missing first/last item, array index out of bounds, fence-post errors
 
-**Look for:**
-- Loop bounds: `<` vs `<=`, `0` vs `1` start index
+Look for:
+- Loop bounds: < vs <=, 0 vs 1 start index
 - Array slicing: inclusive vs exclusive end
 - Pagination: offset calculations
 - String operations: index vs length confusion
 
 ### Null/Undefined Errors
 
-**Symptoms:** "Cannot read property X of undefined", unexpected NaN, "undefined is not a function"
+Symptoms: "Cannot read property X of undefined", unexpected NaN, "undefined is not a function"
 
-**Look for:**
+Look for:
 - Optional chaining missing on nullable values
 - API responses that can return null/empty
 - Destructuring without defaults
-- Type assertions hiding nullable values (`as NonNullable<T>`)
+- Type assertions hiding nullable values (as NonNullable<T>)
 - Map/object lookups that miss
 
 ### State Management Issues
 
-**Symptoms:** Stale UI, data out of sync, "it works after refresh"
+Symptoms: Stale UI, data out of sync, "it works after refresh"
 
-**Look for:**
+Look for:
 - Stale closures capturing old state
 - Missing dependency arrays in useEffect/useMemo
 - Mutating state directly instead of creating new references
@@ -450,11 +450,11 @@ function Counter() {
 
 ### Async/Promise Errors
 
-**Symptoms:** Unhandled rejections, operations in wrong order, missing data
+Symptoms: Unhandled rejections, operations in wrong order, missing data
 
-**Look for:**
-- Missing `await` keywords
-- `.catch()` missing or swallowing errors
+Look for:
+- Missing await keywords
+- .catch() missing or swallowing errors
 - Promise.all vs Promise.allSettled choice
 - Async functions in non-async contexts (forEach, map without Promise.all)
 - Error handling in async generators/iterators
@@ -475,10 +475,10 @@ await Promise.all(items.map(item => processItem(item)));  // Parallel, errors pr
 
 ### Type Coercion Issues
 
-**Symptoms:** Unexpected equality results, wrong branch taken, NaN propagation
+Symptoms: Unexpected equality results, wrong branch taken, NaN propagation
 
-**Look for:**
-- `==` instead of `===`
+Look for:
+- == instead of ===
 - String/number confusion from URL params, env vars, JSON
 - Boolean coercion of empty arrays/objects (they're truthy!)
 - parseInt without radix, or parseFloat on non-numeric strings
@@ -494,9 +494,9 @@ Finding the first cause is not the end of root-cause work.
 
 After identifying the first cause, ask "why" repeatedly to separate:
 
-- **Trigger** — the immediate event that surfaced the bug
-- **Root cause** — the defect that makes the trigger fail
-- **Contributing factors** — the conditions that let it ship
+- TRIGGER — the immediate event that surfaced the bug
+- ROOT CAUSE — the defect that makes the trigger fail
+- CONTRIBUTING FACTORS — the conditions that let it ship
 
 ```text
 Why did checkout crash?           → reduce threw on empty items array
@@ -519,8 +519,8 @@ pattern:
 grep -rn "\.reduce(" src/ | grep -v ", 0)"
 ```
 
-List every additional instance in the report's **Affected Areas** section, each with a
-`file:line` reference, so the fix covers the whole defect class — not just the
+List every additional instance in the report's AFFECTED AREAS section, each with a
+file:line reference, so the fix covers the whole defect class — not just the
 reported symptom.
 
 ---
@@ -533,27 +533,27 @@ When investigating code for refactoring, identify these patterns:
 
 | Smell | Symptom | Impact | Action |
 |-------|---------|--------|--------|
-| **Long function** | >50 lines, multiple levels of abstraction | Hard to test, hard to understand | Extract functions |
-| **God object** | Class/module does everything | Tight coupling, hard to change | Split by responsibility |
-| **Feature envy** | Function uses more of another module's data than its own | Wrong responsibility placement | Move to correct module |
-| **Primitive obsession** | Using strings/numbers for domain concepts | No validation, no type safety | Create value objects/types |
-| **Shotgun surgery** | One change requires editing many files | High coupling | Consolidate related logic |
-| **Divergent change** | One file changes for many different reasons | Mixed responsibilities | Split by reason for change |
-| **Data clumps** | Same group of params passed together | Missing abstraction | Create a type/interface |
-| **Switch statements** | Repeated switch/if-else on same type | Missed polymorphism | Use strategy or map pattern |
-| **Speculative generality** | Abstractions for unused flexibility | Unnecessary complexity | Remove until needed |
-| **Dead code** | Unreachable code, unused exports | Confusion, maintenance burden | Delete it |
+| LONG FUNCTION | >50 lines, multiple levels of abstraction | Hard to test, hard to understand | Extract functions |
+| GOD OBJECT | Class/module does everything | Tight coupling, hard to change | Split by responsibility |
+| FEATURE ENVY | Function uses more of another module's data than its own | Wrong responsibility placement | Move to correct module |
+| PRIMITIVE OBSESSION | Using strings/numbers for domain concepts | No validation, no type safety | Create value objects/types |
+| SHOTGUN SURGERY | One change requires editing many files | High coupling | Consolidate related logic |
+| DIVERGENT CHANGE | One file changes for many different reasons | Mixed responsibilities | Split by reason for change |
+| DATA CLUMPS | Same group of params passed together | Missing abstraction | Create a type/interface |
+| SWITCH STATEMENTS | Repeated switch/if-else on same type | Missed polymorphism | Use strategy or map pattern |
+| SPECULATIVE GENERALITY | Abstractions for unused flexibility | Unnecessary complexity | Remove until needed |
+| DEAD CODE | Unreachable code, unused exports | Confusion, maintenance burden | Delete it |
 
 ### Coupling Analysis
 
 Assess coupling between components:
 
-- **Afferent coupling (Ca)**: How many modules depend ON this one? (high = hard to change)
-- **Efferent coupling (Ce)**: How many modules does this one depend on? (high = fragile)
-- **Instability = Ce / (Ca + Ce)**: 0 = maximally stable, 1 = maximally unstable
+- Afferent coupling (Ca): How many modules depend ON this one? (high = hard to change)
+- Efferent coupling (Ce): How many modules does this one depend on? (high = fragile)
+- Instability = Ce / (Ca + Ce): 0 = maximally stable, 1 = maximally unstable
 
-**Look for:**
-- Circular dependencies (`A → B → C → A`)
+Look for:
+- Circular dependencies (A → B → C → A)
 - God modules with high Ca (everything depends on them)
 - Fragile modules with high Ce (break when anything changes)
 - Dependency direction violations (domain depending on infrastructure)
@@ -562,10 +562,10 @@ Assess coupling between components:
 
 Assess code complexity:
 
-- **Cyclomatic complexity**: Count decision points (if, else, for, while, case, &&, ||, ?:).
-  >10 per function is a warning, >20 is critical.
-- **Nesting depth**: >3 levels of nesting is a warning. Consider early returns or extraction.
-- **Cognitive complexity**: How hard is it to understand the control flow? Nested conditions
+- CYCLOMATIC COMPLEXITY: Count decision points (if, else, for, while, case, &&, ||, ?:).
+  10 per function is a warning, >20 is critical.
+- NESTING DEPTH: >3 levels of nesting is a warning. Consider early returns or extraction.
+- COGNITIVE COMPLEXITY: How hard is it to understand the control flow? Nested conditions
   and loops compound difficulty beyond their count.
 
 ---
@@ -576,11 +576,11 @@ Assess code complexity:
 
 Don't optimize without measuring. Follow this order:
 
-1. **Measure** — Establish baseline metrics (response time, memory usage, CPU time)
-2. **Identify** — Find the bottleneck (it's usually not where you think)
-3. **Optimize** — Fix the bottleneck only
-4. **Verify** — Confirm improvement with same measurements
-5. **Repeat** — Next bottleneck may be somewhere else
+1. MEASURE — Establish baseline metrics (response time, memory usage, CPU time)
+2. IDENTIFY — Find the bottleneck (it's usually not where you think)
+3. OPTIMIZE — Fix the bottleneck only
+4. VERIFY — Confirm improvement with same measurements
+5. REPEAT — Next bottleneck may be somewhere else
 
 ### Profiling Toolbox (Runnable Commands)
 
@@ -611,7 +611,7 @@ setInterval(() => {
 
 #### N+1 Queries
 
-**Symptom:** API slows linearly with data size, database shows many small queries
+Symptom: API slows linearly with data size, database shows many small queries
 
 ```typescript
 // N+1: one query per user
@@ -628,15 +628,15 @@ const users = await db.user.findMany({
 
 #### Memory Leaks
 
-**Symptom:** Memory grows over time, eventual OOM crash, GC pauses increase
+Symptom: Memory grows over time, eventual OOM crash, GC pauses increase
 
-**Look for:**
+Look for:
 - Event listeners never removed
 - Growing caches without eviction
 - Closures capturing large objects
 - Global arrays/maps that accumulate
 - Unclosed streams, connections, or file handles
-- `setInterval` without cleanup
+- setInterval without cleanup
 
 ```typescript
 // Memory leak: listener accumulates on every call
@@ -657,19 +657,19 @@ function subscribe(emitter: EventEmitter) {
 
 #### Event Loop Blocking
 
-**Symptom:** All requests slow down simultaneously, server becomes unresponsive
+Symptom: All requests slow down simultaneously, server becomes unresponsive
 
-**Look for:**
-- Synchronous file I/O (`readFileSync` in request handlers)
+Look for:
+- Synchronous file I/O (readFileSync in request handlers)
 - CPU-intensive computation in the main thread (crypto, parsing, sorting large arrays)
-- `JSON.parse` / `JSON.stringify` on very large objects
+- JSON.parse / JSON.stringify on very large objects
 - Synchronous regular expressions on long strings (ReDoS)
 
 #### Bundle Size
 
-**Symptom:** Slow page load, large JavaScript download
+Symptom: Slow page load, large JavaScript download
 
-**Look for:**
+Look for:
 - Barrel file imports pulling in entire modules
 - Missing tree-shaking (default imports from large libraries)
 - Uncompressed assets
@@ -688,9 +688,9 @@ debounce(fn, 300);
 
 #### Re-render Storms (React/Vue)
 
-**Symptom:** UI jank, slow interactions, high CPU on user actions
+Symptom: UI jank, slow interactions, high CPU on user actions
 
-**Look for:**
+Look for:
 - Missing memoization (React.memo, useMemo, useCallback)
 - Object/array literals in props (new reference every render)
 - Context providers re-rendering all consumers
@@ -734,7 +734,7 @@ npm audit                       # Check for known vulnerabilities
 npx npm-check-updates           # Show available updates
 ```
 
-**Check before updating:**
+Check before updating:
 - Read the changelog for breaking changes
 - Check if the major version bump requires code changes
 - Look for peer dependency conflicts
@@ -742,11 +742,11 @@ npx npm-check-updates           # Show available updates
 
 ### Common Dependency Issues
 
-- **Version conflicts**: Two packages require different versions of a shared dependency
-- **Missing peer dependencies**: Warnings during install that cause runtime errors
-- **Deprecated packages**: Using abandoned packages with no security patches
-- **Type definition mismatch**: `@types/foo` version doesn't match `foo` version
-- **Lock file drift**: `package-lock.json` doesn't match `package.json`
+- VERSION CONFLICTS: Two packages require different versions of a shared dependency
+- MISSING PEER DEPENDENCIES: Warnings during install that cause runtime errors
+- DEPRECATED PACKAGES: Using abandoned packages with no security patches
+- TYPE DEFINITION MISMATCH: @types/foo version doesn't match foo version
+- LOCK FILE DRIFT: package-lock.json doesn't match package.json
 
 ---
 
@@ -795,33 +795,33 @@ Timeline:
 Avoid these common mistakes during investigation:
 
 ### Assumptions Without Evidence
-- **Wrong:** "It's probably a race condition" (without evidence)
-- **Right:** "I see two async operations modifying `userSession` without synchronization at `src/auth.ts:42` and `src/auth.ts:67`"
+- Wrong: "It's probably a race condition" (without evidence)
+- Right: "I see two async operations modifying userSession without synchronization at src/auth.ts:42 and src/auth.ts:67"
 
 ### Fixing Symptoms Instead of Root Causes
-- **Wrong:** Adding a null check to silence the error
-- **Right:** Understanding why the value is null in the first place
+- Wrong: Adding a null check to silence the error
+- Right: Understanding why the value is null in the first place
 
 ### Scope Creep
-- **Wrong:** "While I'm here, let me also refactor this entire module"
-- **Right:** Note the improvement opportunity in the report, stay focused on the reported issue
+- Wrong: "While I'm here, let me also refactor this entire module"
+- Right: Note the improvement opportunity in the report, stay focused on the reported issue
 
 ### Premature Optimization
-- **Wrong:** "This loop is O(n²), let me optimize it" (without measuring)
-- **Right:** "This loop processes 10 items max. The actual bottleneck is the database query at line 42"
+- Wrong: "This loop is O(n²), let me optimize it" (without measuring)
+- Right: "This loop processes 10 items max. The actual bottleneck is the database query at line 42"
 
 ### Tunnel Vision
-- **Wrong:** Spending hours on one hypothesis without considering alternatives
-- **Right:** After 15 minutes without progress, step back and consider other hypotheses
+- Wrong: Spending hours on one hypothesis without considering alternatives
+- Right: After 15 minutes without progress, step back and consider other hypotheses
 
 ### Blaming the Framework
-- **Wrong:** "React/Express/Prisma must have a bug"
-- **Right:** Check your usage first. Framework bugs exist but are rare — your code is the most likely culprit
+- Wrong: "React/Express/Prisma must have a bug"
+- Right: Check your usage first. Framework bugs exist but are rare — your code is the most likely culprit
 
 ### Ignoring the Simple Explanation
-- **Wrong:** Building an elaborate theory involving timing and state
-- **Right:** Check if someone just typo'd a variable name or passed arguments in the wrong order
+- Wrong: Building an elaborate theory involving timing and state
+- Right: Check if someone just typo'd a variable name or passed arguments in the wrong order
 
 ### Not Verifying the Fix
-- **Wrong:** "I found the bug, here's the fix" (without proving the fix works)
-- **Right:** Show that the fix resolves the reproduction case AND doesn't break existing tests
+- Wrong: "I found the bug, here's the fix" (without proving the fix works)
+- Right: Show that the fix resolves the reproduction case AND doesn't break existing tests

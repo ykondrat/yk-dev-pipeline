@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: short-path-offer
+context:
+  scaffold_script: scaffold.sh

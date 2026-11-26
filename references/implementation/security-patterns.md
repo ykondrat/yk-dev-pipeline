@@ -1,12 +1,12 @@
 # Security Patterns for JS/TS Applications
 
-> **When to load:** Loaded by the implementation agent when building anything with HTTP endpoints, user-facing input, authentication, or sensitive data handling. The code-review agent also consults it during security review.
-> **See also:** [implementation-standards.md](implementation-standards.md) — the condensed Security Deep Review checklist; this file is the deep reference behind it.
+When to load: Loaded by the implementation agent when building anything with HTTP endpoints, user-facing input, authentication, or sensitive data handling. The code-review agent also consults it during security review.
+See also: [implementation-standards.md](implementation-standards.md) — the condensed Security Deep Review checklist; this file is the deep reference behind it.
 
 Comprehensive security reference organized around OWASP Top 10 (2021). Load this when
 building any application with HTTP endpoints, user-facing input, authentication, or
-sensitive data handling. Each section explains the *threat*, the *pattern to follow*,
-and *code examples*.
+sensitive data handling. Each section explains the threat, the pattern to follow,
+and code examples.
 
 ---
 
@@ -30,7 +30,7 @@ and *code examples*.
 
 ## 1. Authentication & Session Management
 
-**Threat:** Broken authentication (OWASP A07:2021) — credential stuffing, session
+Threat: Broken authentication (OWASP A07:2021) — credential stuffing, session
 hijacking, weak password storage, token theft.
 
 ### Password Hashing — Always bcrypt or argon2
@@ -49,7 +49,7 @@ async function verifyPassword(plaintext: string, hash: string): Promise<boolean>
 }
 ```
 
-**Never use:** MD5, SHA1, SHA256 (without key stretching), plain text. These are fast
+Never use: MD5, SHA1, SHA256 (without key stretching), plain text. These are fast
 hashes — attackers can try billions per second. bcrypt/argon2 are deliberately slow.
 
 ### JWT Best Practices
@@ -87,8 +87,8 @@ function verifyToken(token: string, secret: string): TokenPayload {
 }
 ```
 
-**Key rules:**
-- Always set `algorithms` allowlist in `verify()` — prevents algorithm confusion attacks
+Key rules:
+- Always set algorithms allowlist in verify() — prevents algorithm confusion attacks
 - Short-lived access tokens (5-15 min) + longer refresh tokens (7-30 days)
 - Store refresh tokens server-side (database), not just in JWT
 - Rotate refresh tokens on use (one-time use)
@@ -115,7 +115,7 @@ const sessionConfig = {
 
 ## 2. Authorization (RBAC / ABAC)
 
-**Threat:** Broken access control (OWASP A01:2021) — the #1 web vulnerability.
+Threat: Broken access control (OWASP A01:2021) — the #1 web vulnerability.
 Users accessing resources/actions they shouldn't.
 
 ### Role-Based Access Control (RBAC)
@@ -180,7 +180,7 @@ async function getDocument(req: Request) {
 }
 ```
 
-**Key rules:**
+Key rules:
 - Check authorization on EVERY endpoint, not just the frontend
 - Use 404 (not 403) when a user can't access a resource — prevents enumeration
 - Never trust client-side role/permission claims
@@ -190,7 +190,7 @@ async function getDocument(req: Request) {
 
 ## 3. Input Validation & Output Encoding
 
-**Threat:** Injection (OWASP A03:2021) — SQL injection, NoSQL injection, command
+Threat: Injection (OWASP A03:2021) — SQL injection, NoSQL injection, command
 injection, header injection, template injection.
 
 ### Validation at the Boundary
@@ -227,10 +227,10 @@ const PaginationSchema = z.object({
 });
 ```
 
-**Key rules:**
+Key rules:
 - Validate at system boundaries (HTTP handlers, message consumers, file readers)
 - Use allowlists (enum of valid values) over denylists (blocking "bad" values)
-- Use `.strict()` in Zod to reject unexpected fields (mass assignment prevention)
+- Use .strict() in Zod to reject unexpected fields (mass assignment prevention)
 - Validate URL params, query params, headers, AND body — not just body
 - Coerce types explicitly — query params and URL params are always strings
 
@@ -274,7 +274,7 @@ await execa('convert', [userFilename, 'output.png']);
 
 ## 4. XSS Prevention
 
-**Threat:** Cross-Site Scripting (part of OWASP A03:2021) — attacker injects scripts
+Threat: Cross-Site Scripting (part of OWASP A03:2021) — attacker injects scripts
 into pages viewed by other users.
 
 ### React / JSX — Mostly Safe by Default
@@ -342,7 +342,7 @@ app.get('/search', (req, res) => {
 
 ## 5. CSRF Protection
 
-**Threat:** Cross-Site Request Forgery — attacker tricks authenticated user into
+Threat: Cross-Site Request Forgery — attacker tricks authenticated user into
 making unintended requests.
 
 ### Token-Based CSRF Protection
@@ -388,7 +388,7 @@ const cookieOptions = {
 };
 ```
 
-**Key rules:**
+Key rules:
 - SameSite=Lax is the minimum — covers most CSRF vectors
 - For sensitive operations (money transfer, account deletion), use explicit CSRF tokens
 - APIs using Bearer tokens (not cookies) are inherently CSRF-safe
@@ -397,7 +397,7 @@ const cookieOptions = {
 
 ## 6. SSRF Prevention
 
-**Threat:** Server-Side Request Forgery (OWASP A10:2021) — attacker makes the server
+Threat: Server-Side Request Forgery (OWASP A10:2021) — attacker makes the server
 fetch internal resources (metadata endpoints, internal services, localhost).
 
 ```typescript
@@ -456,7 +456,7 @@ function isPrivateIP(ip: string): boolean {
 }
 ```
 
-**Key rules:**
+Key rules:
 - Always validate user-supplied URLs before server-side fetching
 - Block private/internal IP ranges (10.x, 172.16-31.x, 192.168.x, 169.254.x, 127.x)
 - Block cloud metadata endpoints (169.254.169.254)
@@ -467,7 +467,7 @@ function isPrivateIP(ip: string): boolean {
 
 ## 7. Security Headers
 
-**Threat:** Security misconfiguration (OWASP A05:2021) — missing headers that enable
+Threat: Security misconfiguration (OWASP A05:2021) — missing headers that enable
 clickjacking, MIME sniffing, XSS, and other attacks.
 
 ### Helmet.js (Express / Fastify)
@@ -545,7 +545,7 @@ app.use(cors({
 
 ## 8. Rate Limiting
 
-**Threat:** Brute force, credential stuffing, DoS, resource exhaustion.
+Threat: Brute force, credential stuffing, DoS, resource exhaustion.
 
 ### Express Rate Limiting
 
@@ -599,19 +599,19 @@ async function rateLimitMiddleware(req: Request, res: Response, next: NextFuncti
 }
 ```
 
-**Key rules:**
+Key rules:
 - Rate limit ALL public endpoints (not just auth)
 - Stricter limits on auth endpoints (5-10 attempts per 15 min)
 - Use Redis for distributed rate limiting (multi-instance deployments)
-- Return `Retry-After` header with 429 responses
+- Return Retry-After header with 429 responses
 - Consider per-user AND per-IP limiting
 
 ---
 
 ## 9. Prototype Pollution
 
-**Threat:** Attacker modifies `Object.prototype` via `__proto__`, `constructor`, or
-`prototype` properties in user input, affecting all objects in the process.
+Threat: Attacker modifies Object.prototype via __proto__, constructor, or
+prototype properties in user input, affecting all objects in the process.
 
 ```typescript
 // ❌ Vulnerable — recursive merge without protection
@@ -654,18 +654,18 @@ function safeMerge(target: Record<string, unknown>, source: Record<string, unkno
 const userConfig = Object.create(null); // no prototype chain
 ```
 
-**Key rules:**
+Key rules:
 - Never use recursive merge/deep-clone on user input without filtering keys
-- Use Zod `.strict()` to reject unexpected fields (prevents `__proto__` in parsed input)
-- Use `Object.create(null)` for dictionaries built from user input
-- Use `Map` instead of plain objects for key-value stores with user-controlled keys
-- Avoid `lodash.merge`, `lodash.defaultsDeep` on untrusted input (historically vulnerable)
+- Use Zod .strict() to reject unexpected fields (prevents __proto__ in parsed input)
+- Use Object.create(null) for dictionaries built from user input
+- Use Map instead of plain objects for key-value stores with user-controlled keys
+- Avoid lodash.merge, lodash.defaultsDeep on untrusted input (historically vulnerable)
 
 ---
 
 ## 10. Supply Chain Security
 
-**Threat:** Vulnerable dependencies (OWASP A06:2021) — packages with known CVEs,
+Threat: Vulnerable dependencies (OWASP A06:2021) — packages with known CVEs,
 typosquatted packages, hallucinated packages that don't exist.
 
 ### Dependency Verification Protocol
@@ -705,20 +705,20 @@ npm audit
 }
 ```
 
-**Key rules:**
+Key rules:
 - Always commit lockfiles (package-lock.json, yarn.lock, pnpm-lock.yaml)
-- Run `npm audit` after every install and before every deployment
+- Run npm audit after every install and before every deployment
 - Verify package legitimacy before first install (check npm info, GitHub repo)
 - Watch for hallucinated packages — if a package name doesn't exist on npm, DO NOT
   create it or install it. Flag it as a potential hallucination.
-- Use `npm audit fix` for automated patches, review breaking changes manually
-- Consider using `Socket.dev` or `Snyk` for deeper supply chain analysis
+- Use npm audit fix for automated patches, review breaking changes manually
+- Consider using Socket.dev or Snyk for deeper supply chain analysis
 
 ---
 
 ## 11. Cryptography & Secrets
 
-**Threat:** Cryptographic failures (OWASP A02:2021) — weak encryption, exposed secrets,
+Threat: Cryptographic failures (OWASP A02:2021) — weak encryption, exposed secrets,
 broken random number generation.
 
 ### Secure Random Values
@@ -779,7 +779,7 @@ const secrets = SecretsSchema.parse(process.env);
 
 ## 12. Logging & Error Disclosure
 
-**Threat:** Security logging and monitoring failures (OWASP A09:2021), sensitive data
+Threat: Security logging and monitoring failures (OWASP A09:2021), sensitive data
 exposure through error messages.
 
 ### Safe Error Responses
@@ -853,7 +853,7 @@ logger.warn('Authorization denied', { userId, resource, action });
 logger.info('Password changed', { userId }); // not the password itself
 ```
 
-**Key rules:**
+Key rules:
 - Never expose stack traces, SQL errors, or file paths to clients
 - Use request IDs to correlate client errors with server logs
 - Redact passwords, tokens, API keys, PII from all logs
@@ -868,15 +868,15 @@ When implementing any endpoint or feature, verify:
 
 | Check | Question |
 |-------|----------|
-| **Input** | Is all external input validated with a schema? |
-| **Output** | Is user content encoded/escaped before rendering in HTML? |
-| **Auth** | Does this endpoint require authentication? Is it enforced? |
-| **Authz** | Does this endpoint check that the user can access THIS specific resource? |
-| **Injection** | Are queries parameterized? Is user input kept out of commands/templates? |
-| **Secrets** | Are credentials loaded from environment, not hardcoded? |
-| **Headers** | Are security headers set (CSP, HSTS, X-Content-Type-Options)? |
-| **Rate limit** | Is this endpoint rate-limited? Are auth endpoints strictly limited? |
-| **Errors** | Do error responses hide internal details? |
-| **Logging** | Are security events logged? Is sensitive data redacted? |
-| **Deps** | Were new dependencies verified for legitimacy and known CVEs? |
-| **CSRF** | If using cookies for auth, is CSRF protection in place? |
+| INPUT | Is all external input validated with a schema? |
+| OUTPUT | Is user content encoded/escaped before rendering in HTML? |
+| AUTH | Does this endpoint require authentication? Is it enforced? |
+| AUTHZ | Does this endpoint check that the user can access THIS specific resource? |
+| INJECTION | Are queries parameterized? Is user input kept out of commands/templates? |
+| SECRETS | Are credentials loaded from environment, not hardcoded? |
+| HEADERS | Are security headers set (CSP, HSTS, X-Content-Type-Options)? |
+| RATE LIMIT | Is this endpoint rate-limited? Are auth endpoints strictly limited? |
+| ERRORS | Do error responses hide internal details? |
+| LOGGING | Are security events logged? Is sensitive data redacted? |
+| DEPS | Were new dependencies verified for legitimacy and known CVEs? |
+| CSRF | If using cookies for auth, is CSRF protection in place? |

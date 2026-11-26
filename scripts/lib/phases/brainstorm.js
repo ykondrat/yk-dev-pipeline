@@ -2,18 +2,24 @@
 
 const { kv, outputsLine } = require('../render');
 
-// ps: phases.brainstorm state ; ctx: { c, artifacts }
-module.exports = (ps, { c, artifacts }) => {
-  const lines = [];
-  const a = (artifacts && artifacts.spec) || {};
+const specLine = (spec, c) => {
   const bits = [];
 
-  if (a.userStories) bits.push(`${c.bold(a.userStories)} user stories`);
-  if (a.coreFeatures) bits.push(`${c.bold(a.coreFeatures)} core features`);
-  if (a.openQuestions) bits.push(`${c.yellow(a.openQuestions)} open questions`);
-  if (bits.length) lines.push(kv('Spec', bits.join(c.gray(' · ')), c));
+  if (spec.userStories) bits.push(`${c.bold(spec.userStories)} user stories`);
+  if (spec.coreFeatures) {
+    bits.push(`${c.bold(spec.coreFeatures)} core features`);
+  }
+  if (spec.openQuestions) {
+    bits.push(`${c.yellow(spec.openQuestions)} open questions`);
+  }
 
-  lines.push(outputsLine(ps.outputs, c));
+  return bits.length ? kv('Spec', bits.join(c.gray(' · ')), c) : null;
+};
+
+// ps: phases.brainstorm state ; ctx: { c, artifacts }
+module.exports = (ps, { c, artifacts }) => {
+  const spec = (artifacts && artifacts.spec) || {};
+  const lines = [specLine(spec, c), outputsLine(ps.outputs, c)];
 
   return { lines: lines.filter(Boolean) };
 };

@@ -15,3 +15,5 @@ Thumbs.db
 graphify-out/
 
 /docs
+# Plugin eval results (claude plugin eval)
+evals/results/

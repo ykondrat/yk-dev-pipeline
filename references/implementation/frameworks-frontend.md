@@ -1,7 +1,7 @@
 # Frontend Framework Patterns — Deep Reference
 
-> **When to load:** Loaded by the implementation agent when the project includes a frontend or full-stack application using React, Next.js (App Router), or Vue 3.
-> **See also:** [frameworks-web.md](frameworks-web.md) — backend framework patterns (Express, Fastify, Hono, Next.js API routes).
+When to load: Loaded by the implementation agent when the project includes a frontend or full-stack application using React, Next.js (App Router), or Vue 3.
+See also: [frameworks-web.md](frameworks-web.md) — backend framework patterns (Express, Fastify, Hono, Next.js API routes).
 
 Frontend patterns for React, Next.js (App Router), Vue 3, and state management.
 Load this reference when the project includes a frontend or full-stack application.
@@ -199,9 +199,9 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
 ### Hook Rules Recap
 - Only call hooks at the top level (not in conditions, loops, or nested functions)
 - Only call hooks from React function components or custom hooks
-- Custom hooks must start with `use`
-- Dependency arrays must be exhaustive — use ESLint `react-hooks/exhaustive-deps`
-- Prefer `useCallback` and `useMemo` only when passing to memoized children or expensive computations — don't over-memoize
+- Custom hooks must start with use
+- Dependency arrays must be exhaustive — use ESLint react-hooks/exhaustive-deps
+- Prefer useCallback and useMemo only when passing to memoized children or expensive computations — don't over-memoize
 
 ---
 
@@ -255,9 +255,9 @@ export function LoginForm({ onSubmit }: { onSubmit: (data: FormData) => void }) 
 ```
 
 ### Form Key Rules
-- Always use `noValidate` on `<form>` when using JS validation (prevents browser popups)
-- Always associate labels with inputs (`htmlFor`/`id`)
-- Use `aria-invalid` and `role="alert"` for accessible error messages
+- Always use noValidate on <form> when using JS validation (prevents browser popups)
+- Always associate labels with inputs (htmlFor/id)
+- Use aria-invalid and role="alert" for accessible error messages
 - Disable submit button during submission to prevent double-submits
 - Use Zod schemas shared between frontend validation and API validation
 
@@ -427,12 +427,12 @@ export default function NotFound() {
 ```
 
 ### Next.js Key Rules
-- **Default to Server Components** — Only add `"use client"` when you need hooks, event handlers, or browser APIs.
-- **Push client boundaries down** — Keep `"use client"` on the smallest possible component, not on entire pages.
-- **Don't fetch in Client Components** — Fetch in Server Components or use TanStack Query in Client Components for client-side data.
-- **Use `loading.tsx` and `error.tsx`** — File-based loading and error states with Suspense boundaries.
-- **Server Actions for mutations** — Prefer over API routes for form submissions in full-stack Next.js apps.
-- **`revalidatePath` / `revalidateTag`** — Invalidate cached data after mutations.
+- DEFAULT TO SERVER COMPONENTS — Only add "use client" when you need hooks, event handlers, or browser APIs.
+- PUSH CLIENT BOUNDARIES DOWN — Keep "use client" on the smallest possible component, not on entire pages.
+- Don't fetch in Client Components — Fetch in Server Components or use TanStack Query in Client Components for client-side data.
+- Use loading.tsx and error.tsx — File-based loading and error states with Suspense boundaries.
+- SERVER ACTIONS FOR MUTATIONS — Prefer over API routes for form submissions in full-stack Next.js apps.
+- revalidatePath / revalidateTag — Invalidate cached data after mutations.
 
 ---
 
@@ -559,12 +559,12 @@ export default router;
 ```
 
 ### Vue 3 Key Rules
-- **Use `<script setup>` always** — Simpler syntax, better type inference, no need for `defineComponent()`.
-- **`defineProps` with TypeScript generics** — `defineProps<Props>()` for type-safe props.
-- **Composables for shared logic** — Name them `use*`, return refs and computed values. They're Vue's equivalent of React hooks.
-- **`ref` vs `reactive`** — Prefer `ref` for primitives and `reactive` for objects. `ref` is more explicit and works everywhere.
-- **Lazy-load routes** — Use `() => import()` for code splitting in Vue Router.
-- **Use Pinia for global state** — Don't use Vuex. Pinia is the official store for Vue 3.
+- Use <script setup> always — Simpler syntax, better type inference, no need for defineComponent().
+- defineProps with TypeScript generics — defineProps<Props>() for type-safe props.
+- COMPOSABLES FOR SHARED LOGIC — Name them use*, return refs and computed values. They're Vue's equivalent of React hooks.
+- ref vs reactive — Prefer ref for primitives and reactive for objects. ref is more explicit and works everywhere.
+- LAZY-LOAD ROUTES — Use () => import() for code splitting in Vue Router.
+- Use Pinia for global state — Don't use Vuex. Pinia is the official store for Vue 3.
 
 ---
 
@@ -640,13 +640,13 @@ export const useAuthStore = defineStore("auth", () => {
 | Need | Solution |
 |------|----------|
 | Server state (API data) | TanStack Query (React) / composable + fetch (Vue) |
-| Simple local state | `useState` (React) / `ref` (Vue) |
+| Simple local state | useState (React) / ref (Vue) |
 | Shared UI state (theme, sidebar) | Zustand (React) / Pinia (Vue) |
 | Complex form state | React Hook Form (React) / VeeValidate (Vue) |
 | Auth/session state | Zustand + persist (React) / Pinia + plugin (Vue) |
-| URL state (filters, pagination) | URL search params — `nuqs` (React) / Vue Router query |
+| URL state (filters, pagination) | URL search params — nuqs (React) / Vue Router query |
 
-**Key rule**: Don't put server state in client stores. Use TanStack Query or equivalent. Client stores are for UI state and auth only.
+KEY RULE: Don't put server state in client stores. Use TanStack Query or equivalent. Client stores are for UI state and auth only.
 
 ---
 
@@ -763,23 +763,23 @@ afterAll(() => server.close());
 ```
 
 ### Frontend Testing Key Rules
-- **Query by role, label, text** — Not by test IDs or CSS classes. This tests what users actually see.
-- **Use `userEvent` over `fireEvent`** — `userEvent` simulates real user interactions (typing, clicking) more accurately.
-- **Mock at the network layer (MSW)** — Not at the module level. Tests stay realistic without hitting real APIs.
-- **Wrap with providers** — Components using context/stores need providers in tests. Create a `renderWithProviders` helper.
-- **Don't test implementation details** — Don't assert on state values or internal method calls. Assert on visible output.
+- Query by role, label, text — Not by test IDs or CSS classes. This tests what users actually see.
+- Use userEvent over fireEvent — userEvent simulates real user interactions (typing, clicking) more accurately.
+- Mock at the network layer (MSW) — Not at the module level. Tests stay realistic without hitting real APIs.
+- WRAP WITH PROVIDERS — Components using context/stores need providers in tests. Create a renderWithProviders helper.
+- DON'T TEST IMPLEMENTATION DETAILS — Don't assert on state values or internal method calls. Assert on visible output.
 
 ---
 
 ## 8. Accessibility Checklist for Frontend
 
-- Every `<img>` has `alt` text (empty `alt=""` for decorative images)
-- Every form input has a `<label>` (use `htmlFor`/`for`)
+- Every <img> has alt text (empty alt="" for decorative images)
+- Every form input has a <label> (use htmlFor/for)
 - Interactive elements are focusable and have visible focus styles
 - Color is not the sole means of conveying information
-- Use semantic HTML (`<nav>`, `<main>`, `<button>`, `<article>`) over generic `<div>`
+- Use semantic HTML (<nav>, <main>, <button>, <article>) over generic <div>
 - Modals trap focus and restore it on close
-- Error messages use `role="alert"` or `aria-live="polite"`
-- Page has a single `<h1>`, headings are in order (`h1` → `h2` → `h3`)
+- Error messages use role="alert" or aria-live="polite"
+- Page has a single <h1>, headings are in order (h1 → h2 → h3)
 - Skip navigation link for keyboard users
 - Minimum contrast ratio: 4.5:1 for normal text, 3:1 for large text

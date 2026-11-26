@@ -1,43 +1,43 @@
 # Requesting Code Review
 
-> **When to load:** Loaded by the code-review agent (`agents/code-review.md`) on the requester side. ROLE: HOW to dispatch a reviewer subagent — when to request a review, how to scope the git range, and how to act on the verdict.
-> **See also:** [reviewer-guidelines.md](reviewer-guidelines.md) — HOW to review (senior-reviewer method: calibration, read-only git-range review, verdict; contains the prompt template this file dispatches). [review-reception.md](review-reception.md) — HOW to handle feedback ON a review (verify, push back, no performative agreement). [review-checklists.md](review-checklists.md) — WHAT to check (the 18 review areas, severity guidance).
+When to load: Loaded by the code-review agent (agents/code-review.md) on the requester side. ROLE: HOW to dispatch a reviewer subagent — when to request a review, how to scope the git range, and how to act on the verdict.
+See also: [reviewer-guidelines.md](reviewer-guidelines.md) — HOW to review (senior-reviewer method: calibration, read-only git-range review, verdict; contains the prompt template this file dispatches). [review-reception.md](review-reception.md) — HOW to handle feedback ON a review (verify, push back, no performative agreement). [review-checklists.md](review-checklists.md) — WHAT to check (the 18 review areas, severity guidance).
 
 Dispatch a code reviewer subagent to catch issues before they cascade. The reviewer gets precisely crafted context for evaluation — never your session's history. This keeps the reviewer focused on the work product, not your thought process, and preserves your own context for continued work.
 
-**Core principle:** Review early, review often.
+Core principle: Review early, review often.
 
 ## When to Request Review
 
-**Mandatory:**
+Mandatory:
 - After each task in subagent-driven development
 - After completing major feature
 - Before merge to main
 
-**Optional but valuable:**
+Optional but valuable:
 - When stuck (fresh perspective)
 - Before refactoring (baseline check)
 - After fixing complex bug
 
 ## How to Request
 
-**1. Get git SHAs:**
+1. Get git SHAs:
 ```bash
 BASE_SHA=$(git rev-parse HEAD~1)  # or origin/main
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 
-**2. Dispatch code reviewer subagent:**
+2. Dispatch code reviewer subagent:
 
-Dispatch a `general-purpose` subagent, filling the template at [reviewer-guidelines.md](reviewer-guidelines.md)
+Dispatch a general-purpose subagent, filling the template at [reviewer-guidelines.md](reviewer-guidelines.md)
 
-**Placeholders:**
-- `{DESCRIPTION}` - Brief summary of what you built
-- `{PLAN_OR_REQUIREMENTS}` - What it should do
-- `{BASE_SHA}` - Starting commit
-- `{HEAD_SHA}` - Ending commit
+Placeholders:
+- {DESCRIPTION} - Brief summary of what you built
+- {PLAN_OR_REQUIREMENTS} - What it should do
+- {BASE_SHA} - Starting commit
+- {HEAD_SHA} - Ending commit
 
-**3. Act on feedback:**
+3. Act on feedback:
 - Fix Critical issues immediately
 - Fix Important issues before proceeding
 - Note Minor issues for later
@@ -72,28 +72,28 @@ You: [Fix progress indicators]
 
 ## Integration with Workflows
 
-**Subagent-Driven Development:**
+Subagent-Driven Development:
 - Review after EACH task
 - Catch issues before they compound
 - Fix before moving to next task
 
-**Executing Plans:**
+Executing Plans:
 - Review after each task or at natural checkpoints
 - Get feedback, apply, continue
 
-**Ad-Hoc Development:**
+Ad-Hoc Development:
 - Review before merge
 - Review when stuck
 
 ## Red Flags
 
-**Never:**
+Never:
 - Skip review because "it's simple"
 - Ignore Critical issues
 - Proceed with unfixed Important issues
 - Argue with valid technical feedback
 
-**If reviewer wrong:**
+If reviewer wrong:
 - Push back with technical reasoning
 - Show code/tests that prove it works
 - Request clarification

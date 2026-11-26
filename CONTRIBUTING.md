@@ -52,7 +52,7 @@ To add a reference:
 
 ### File Format
 
-- Agent files (`agents/*.md`) use YAML frontmatter (`name`, `description`, `model`, `tools`, `disallowedTools`, `color`, plus advisory `effort`, `maxTurns`, `memory`) — see `agents/FRONTMATTER.md`
+- Agent files (`agents/*.md`) use YAML frontmatter (`name`, `description`, `model`, `tools`, `disallowedTools`, `color`, plus optional `effort`, `maxTurns`, `memory`) — see `FRONTMATTER.md`
 - The orchestrator skill (`skills/SKILL.md`) uses YAML frontmatter (`name`, `description`, `metadata`)
 - The orchestrator skill is named `dev-pipeline`
 - Markdown with clear section headers

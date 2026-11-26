@@ -62,17 +62,17 @@ The plugin registers five slash commands for explicit control:
 See the [Slash Commands](#slash-commands) section below for details.
 
 #### Natural Language Trigger
-Just describe what you want — the Router detects your intent and routes to the correct phase:
+Just describe what you want — the orchestrator detects your intent and routes to the correct phase:
 
 ```
 "Build me a REST API for a blog"
-→ Router detects build-something intent → Phase 1a (Brainstorm)
+→ Orchestrator detects build-something intent → Phase 1a (Brainstorm)
 
 "Build me an API, skip review and docs"
-→ Router extracts selected_phases via Rule 0 → Brainstorm (phases: brainstorm, planning, implementation, testing)
+→ Orchestrator extracts selected_phases via Rule 0 → Brainstorm (phases: brainstorm, planning, implementation, testing)
 
 "Fix this bug in the auth module"
-→ Router detects fix-something intent → Phase 1b (Investigation)
+→ Orchestrator detects fix-something intent → Phase 1b (Investigation)
 
 "Review this code I just wrote"
 → Phase 4 (Code Review) — works standalone
@@ -81,7 +81,7 @@ Just describe what you want — the Router detects your intent and routes to the
 → Phase 5 (Testing) — works standalone
 
 "Next step" / "Continue"
-→ Router reads pipeline-state.json → routes to next incomplete phase (respects selected_phases)
+→ Orchestrator reads pipeline-state.json → routes to next incomplete phase (respects selected_phases)
 ```
 
 ---
@@ -199,7 +199,7 @@ the bootstrap yourself:
 !node scripts/ensure-graphify.js --yes       # install without the prompt
 ```
 
-Once installed, the skill builds `graphify .` → summarizes `graphify-out/GRAPH_REPORT.md`
+Once installed, the skill builds `graphify update .` → summarizes `graphify-out/GRAPH_REPORT.md`
 → answers via `graphify query "…"`, `graphify explain "…"`, `graphify path "A" "B"`.
 
 > Named `code-graph` (not `graphify`) and installs the CLI only (never runs
@@ -252,9 +252,9 @@ Each phase runs as an agent in its own context window with scoped tools — no c
 
 ### Trigger Phrases
 
-The pipeline uses a **router-first** architecture. Most requests go through the Router, which detects intent and routes to the correct phase. Phases 4-6 also work as standalone triggers.
+The pipeline uses an **orchestrator-first** architecture. Most requests go through the `dev-pipeline` orchestrator skill, which detects intent and routes to the correct phase. Phases 4-6 also work as standalone triggers.
 
-#### Router-Handled Triggers
+#### Orchestrator-Handled Triggers
 
 | Intent                 | Example Phrases                                                            | Routes To                      |
 |------------------------|----------------------------------------------------------------------------|--------------------------------|
@@ -277,9 +277,9 @@ The pipeline uses a **router-first** architecture. Most requests go through the 
 | **5. Testing**        | "write tests", "add tests", "testing phase"          | Works standalone   |
 | **6. Documentation**  | "write docs", "generate docs", "documentation phase" | Works standalone   |
 
-### How the Router Decides
+### How the Orchestrator Decides
 
-The Router applies these rules in order:
+The orchestrator applies these rules in order:
 
 0. **Phase selection from natural language.** If the request includes phase exclusion/inclusion language ("skip review and docs", "just brainstorm and plan"), extract `selected_phases` without showing the menu. Phase names are normalized (e.g., "impl" → implementation, "cr" → code-review, "docs" → documentation).
 1. **Pipeline state takes priority.** If `pipeline-state.json` exists with an active pipeline, check if the request relates to the current pipeline before starting a new one.
@@ -305,7 +305,7 @@ Skills automatically check `pipeline-state.json`:
 
 ### Continuation Logic
 
-When you say "next step", "continue", or "go ahead", the Router reads `pipeline-state.json` and routes to the next action. If `selected_phases` is present, phases not in the list are skipped when resolving the next pending phase.
+When you say "next step", "continue", or "go ahead", the orchestrator reads `pipeline-state.json` and routes to the next action. If `selected_phases` is present, phases not in the list are skipped when resolving the next pending phase.
 
 | Current State                                          | Next Action                                                                                             |
 |--------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
@@ -547,26 +547,26 @@ You can override defaults by being explicit:
 
 ### Access Reference Materials
 
-Skills automatically load references when needed, but you can request them explicitly:
+Agents load the references they need on demand, but you can request them explicitly:
 
 ```bash
 "Show me the JS/TS best practices reference"
-→ Reads implementation/references/js-ts-best-practices.md
+→ Reads references/implementation/js-ts-best-practices.md
 
 "What are the code review checklists?"
-→ Reads code-review/references/review-checklists.md
+→ Reads references/code-review/review-checklists.md
 
 "Show database patterns for PostgreSQL"
-→ Reads implementation/references/databases-sql.md
+→ Reads references/implementation/databases-sql-core.md
 
 "Show me Express/Fastify patterns"
-→ Reads implementation/references/frameworks-web.md
+→ Reads references/implementation/frameworks-web.md
 
 "Show me React patterns"
-→ Reads implementation/references/frameworks-frontend.md
+→ Reads references/implementation/frameworks-frontend.md
 
 "Show me Vitest and test patterns"
-→ Reads testing/references/test-patterns.md
+→ Reads references/testing/test-patterns.md
 ```
 
 ### Parallel Phase Execution (Advanced)
@@ -645,7 +645,7 @@ This file helps Claude:
 1. **Trust the Process**: Let each phase complete before moving to the next
 2. **Review Incrementally**: During brainstorm and planning, validate in small chunks
 3. **Use Phase Selection**: Choose "Quick build" for prototypes or "Full pipeline" for production code — don't manually skip phases
-4. **Use Quality Gates**: Let implementation run all checks after each batch
+4. **Use Quality Gates**: Implementation runs types + related tests after each batch and the full gate (build, lint, all tests, `npm audit` if dependencies changed) once at the end — it keeps going between batches and only pauses when a check keeps failing or the plan must change
 5. **Fix Review Issues**: Don't proceed to testing until code review approves
 6. **Handle Test Failures**: If tests keep failing, choose "go back to implementation" to fix root causes rather than skipping
 7. **Be Specific**: The more context you provide, the better the results
@@ -751,7 +751,7 @@ npx ajv validate -s pipeline-state.schema.json -d pipeline-state.json
 - Check [examples/](examples/) for example artifacts: pipeline state, plan, review, fix plans, test report
 - Review the orchestrator `skills/SKILL.md` and the phase agent files under `agents/`
 - Read reference materials in `references/` (shared library, deduplicated)
-- See [`agents/FRONTMATTER.md`](agents/FRONTMATTER.md) for which YAML fields are authoritative vs advisory
+- See [`FRONTMATTER.md`](FRONTMATTER.md) for what each agent YAML field does
 
 ---
 

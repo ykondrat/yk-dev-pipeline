@@ -1,7 +1,7 @@
 # SQL Databases — Performance & Scaling
 
-> **When to load:** Load in the implementation agent when optimizing queries (N+1, pagination, bulk operations), designing indexes, writing migrations, or adding retry logic for transient database failures. Also useful to the code-review agent when reviewing changes for query-performance regressions or unsafe migrations.
-> **See also:** [databases-sql-core.md](databases-sql-core.md) — schema design, connection pooling, transactions, ORMs/query builders, security, testing.
+When to load: Load in the implementation agent when optimizing queries (N+1, pagination, bulk operations), designing indexes, writing migrations, or adding retry logic for transient database failures. Also useful to the code-review agent when reviewing changes for query-performance regressions or unsafe migrations.
+See also: [databases-sql-core.md](databases-sql-core.md) — schema design, connection pooling, transactions, ORMs/query builders, security, testing.
 
 ## Table of Contents
 
@@ -47,7 +47,7 @@ const result = await pool.query(`
 `, [limit, offset]);
 ```
 
-**Why this matters:** N+1 queries turn a single page load into 101 database round trips
+Why this matters: N+1 queries turn a single page load into 101 database round trips
 (1 for the list + 100 for each item's related data). Each round trip has network latency,
 query parsing, and execution overhead. A single JOIN does the same work in one round trip.
 Always check for N+1 queries by enabling query logging in development.
@@ -82,7 +82,7 @@ const result = await pool.query(
 );
 ```
 
-**Why:** Selecting `*` transfers unnecessary data (especially large text/blob columns),
+Why: Selecting * transfers unnecessary data (especially large text/blob columns),
 wastes memory, and can accidentally expose sensitive fields. Explicit column selection
 also makes your code self-documenting — you can see exactly what data each query needs.
 
@@ -162,7 +162,7 @@ await pool.query(
 );
 ```
 
-**Why raw SQL for bulk:** ORMs typically generate individual INSERT statements, even in
+Why raw SQL for bulk: ORMs typically generate individual INSERT statements, even in
 "bulk" mode. For thousands of rows, a single multi-row INSERT is orders of magnitude
 faster because it's one round trip and one transaction. Use ORM for convenience on small
 batches; drop to raw SQL for large data loads.
@@ -297,7 +297,7 @@ CREATE INDEX CONCURRENTLY idx_users_status ON users(status);
 -- Step 2: Drop the table in a separate migration
 ```
 
-**Why staged migrations:** In production, you typically have multiple app instances
+Why staged migrations: In production, you typically have multiple app instances
 running during a deploy (rolling update). If you rename a column and deploy new code
 simultaneously, old instances will fail when they try to query the old column name.
 Staged migrations ensure every version of the code can work with the current schema.

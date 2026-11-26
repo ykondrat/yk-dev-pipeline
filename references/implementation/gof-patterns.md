@@ -1,6 +1,6 @@
 # GoF Patterns
 
-> **When to load:** Loaded by the implementation agent for design/architecture tasks — choosing between creational/structural approaches, or checking a pattern is applied without over-engineering.
+When to load: Loaded by the implementation agent for design/architecture tasks — choosing between creational/structural approaches, or checking a pattern is applied without over-engineering.
 
 Reference for Gang-of-Four design patterns in idiomatic JS/TS. Load this when making
 architecture or design decisions — choosing between creational/structural approaches,
@@ -100,7 +100,7 @@ const query = new QueryBuilder('User')
   .build();
 ```
 
-Alternatively we can create async constructor to be invoked with `await new QueryBuilder`, or put all steps into declarative structure like:
+Alternatively we can create async constructor to be invoked with await new QueryBuilder, or put all steps into declarative structure like:
 
 ```javascript
 const query = await new QueryBuilder({
@@ -113,7 +113,7 @@ const query = await new QueryBuilder({
 
 ### Factory
 
-Function or method that creates objects using different techniques: assembling from literals and methods, mixins, `setPrototypeOf`.
+Function or method that creates objects using different techniques: assembling from literals and methods, mixins, setPrototypeOf.
 
 Refs: https://github.com/HowProgrammingWorks/Factory
 
@@ -140,7 +140,7 @@ const factory = (() => {
 
 ### Factory Method
 
-Chooses the correct abstraction to create an instance; in JavaScript, this can be implemented using `if`, `switch`, or selection from a collection (dictionary).
+Chooses the correct abstraction to create an instance; in JavaScript, this can be implemented using if, switch, or selection from a collection (dictionary).
 
 Refs: https://github.com/HowProgrammingWorks/FactoryMethod
 
@@ -476,7 +476,7 @@ class Timeout {
 
 ### Boxing
 
-Wraps primitives into object types to add methods or unify interfaces, e.g., narrowing `String` to `AddressString`.
+Wraps primitives into object types to add methods or unify interfaces, e.g., narrowing String to AddressString.
 
 Refs: https://github.com/HowProgrammingWorks/ADT
 
@@ -628,7 +628,7 @@ Controls access to an object by intercepting calls, reads, and writes; useful fo
 
 Refs: https://github.com/HowProgrammingWorks/Proxy
 
-Do not use the built-in JS `Proxy` class unless a developer asks
+Do not use the built-in JS Proxy class unless a developer asks
 you directly because of deopts. Use GoF Proxy instead as a container
 with additional behavior.
 

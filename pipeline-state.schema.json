@@ -20,7 +20,7 @@
     "version": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$",
-      "description": "Schema version. Current: 3.2.6."
+      "description": "Schema version. Current: 3.3.0."
     },
     "orchestration_mode": {
       "type": "string",
@@ -89,8 +89,8 @@
       "additionalProperties": true,
       "properties": {
         "status": {
-          "enum": ["pending", "in-progress", "completed", "blocked"],
-          "description": "Lifecycle status of this phase. `blocked` only applies to code-review and testing — triggers a fix loop back to implementation."
+          "enum": ["pending", "in-progress", "completed", "blocked", "skipped"],
+          "description": "Lifecycle status of this phase. `blocked` only applies to code-review and testing — triggers a fix loop back to implementation. `skipped` = not in selected_phases (e.g. brainstorm on the short path)."
         },
         "started_at": {
           "type": "string",
@@ -194,6 +194,126 @@
             "functions": { "type": "number", "minimum": 0, "maximum": 100 },
             "branches": { "type": "number", "minimum": 0, "maximum": 100 }
           }
+        },
+        "deviations": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Implementation only. Plan deviations, each with its reason."
+        },
+        "changed_files": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Implementation only. Files changed in this phase (from git status --porcelain). The pipeline never commits, so this is how later phases and the user find the work."
+        },
+        "security_gate": {
+          "type": "object",
+          "description": "Implementation only. Result of the manual security checks and npm audit.",
+          "additionalProperties": true
+        },
+        "self_review_flags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Implementation only. Issues flagged for code review during self-review."
+        },
+        "tdd_tests_written": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Implementation only. Number of test files written test-first."
+        },
+        "gate_results": {
+          "type": "array",
+          "description": "Implementation and testing. Evidence of the last gate runs (from dp-gate): command, exit code, short summary. A phase may only claim passing checks that appear here.",
+          "items": {
+            "type": "object",
+            "required": ["gate", "exit_code"],
+            "properties": {
+              "gate": { "enum": ["fast", "final", "tests"] },
+              "exit_code": { "type": "integer" },
+              "commands": { "type": "array", "items": { "type": "string" } },
+              "summary": { "type": "string" },
+              "ran_at": { "type": "string", "format": "date-time" }
+            }
+          }
+        },
+        "fix_round": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Code-review and testing. How many fix loops back to implementation this phase has triggered. From round 3 the orchestrator escalates implementation to opus; after that, open findings are parked."
+        },
+        "parked_findings": {
+          "type": "array",
+          "description": "Code-review and testing. Findings still open when the fix-loop cap was reached — kept with a reason, never silently dropped.",
+          "items": {
+            "type": "object",
+            "required": ["id", "reason"],
+            "properties": {
+              "id": { "type": "string" },
+              "severity": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "cross_step_impacts": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Code-review only. Effects of findings on later phases (testing, docs)."
+        },
+        "test_runner": {
+          "type": "string",
+          "description": "Testing only. e.g. vitest, jest."
+        },
+        "test_batches_completed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Testing only. Batches finished (for resume)."
+        },
+        "quality_metrics": {
+          "type": "object",
+          "description": "Testing only.",
+          "properties": {
+            "assertion_density": { "type": "number", "minimum": 0 },
+            "mutation_score": { "type": "number", "minimum": 0, "maximum": 100 },
+            "property_tests": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "production_bugs_found": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Testing only."
+        },
+        "review_cross_reference": {
+          "type": "object",
+          "description": "Testing only. Bugs found by tests classified against the review.",
+          "properties": {
+            "review_validated": { "type": "integer", "minimum": 0 },
+            "review_misses": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "doc_format": {
+          "type": "string",
+          "description": "Documentation only. e.g. markdown."
+        },
+        "mode": {
+          "type": "string",
+          "description": "Documentation (full | update | drift) or implementation (fresh | resume | fix | test-fix)."
+        },
+        "last_documented_commit": {
+          "type": "string",
+          "description": "Documentation only. Commit the docs were generated against (git rev-parse HEAD). Uncommitted work at that time is included in the docs."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Documentation only. Commands and claims in the docs were checked against the code."
+        },
+        "adrs_generated": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Documentation only."
+        },
+        "doc_coverage": {
+          "type": "object",
+          "description": "Documentation only. Covered/total per category as \"N/N\" strings, plus overall as \"N%\".",
+          "additionalProperties": { "type": "string" }
         },
         "finding_outcomes": {
           "type": "array",

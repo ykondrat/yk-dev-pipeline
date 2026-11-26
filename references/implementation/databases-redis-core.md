@@ -1,7 +1,7 @@
 # Redis — Core Patterns
 
-> **When to load:** Load in the implementation agent for everyday Redis work — adding caching, sessions, connection setup, key design, or making an app resilient to Redis outages. Also useful to the code-review agent when reviewing cache/session code.
-> **See also:** [databases-redis-advanced.md](databases-redis-advanced.md) — specialized patterns: rate limiting, queues, pub/sub, streams, Lua scripting, distributed locks, pipelining.
+When to load: Load in the implementation agent for everyday Redis work — adding caching, sessions, connection setup, key design, or making an app resilient to Redis outages. Also useful to the code-review agent when reviewing cache/session code.
+See also: [databases-redis-advanced.md](databases-redis-advanced.md) — specialized patterns: rate limiting, queues, pub/sub, streams, Lua scripting, distributed locks, pipelining.
 
 ## Table of Contents
 
@@ -63,7 +63,7 @@ async function closeRedis(): Promise<void> {
 }
 ```
 
-**Why ioredis over node-redis:** ioredis has better TypeScript support, built-in cluster
+Why ioredis over node-redis: ioredis has better TypeScript support, built-in cluster
 support, Sentinel support, transparent reconnection, and a more intuitive API. It also
 supports pipelining and Lua scripting out of the box.
 
@@ -97,7 +97,7 @@ const redis = new Redis({
 });
 ```
 
-**Why Sentinel:** Sentinel provides automatic failover. If the master goes down, Sentinel
+Why Sentinel: Sentinel provides automatic failover. If the master goes down, Sentinel
 promotes a replica to master and reconfigures all clients automatically. Use Sentinel for
 high availability without the complexity of Redis Cluster.
 
@@ -137,25 +137,25 @@ const KEYS = {
 } as const;
 ```
 
-**Why structured keys:**
+Why structured keys:
 - Colons are the Redis convention for namespacing (tools like Redis Commander display them as trees)
 - Predictable patterns make it easy to find and manage keys
-- Prefixes enable bulk operations with `SCAN` patterns
+- Prefixes enable bulk operations with SCAN patterns
 - Separate cache keys from application data so you can flush caches without losing state
 
 ### Choose the Right Data Type
 
 | Need | Redis Type | Example |
 |------|-----------|---------|
-| Simple value, cache entry | String | `SET cache:user:123 '{"name":"Alice"}'` |
-| Object with fields | Hash | `HSET user:123 name Alice email alice@example.com` |
-| Ordered list, recent items | List | `LPUSH recent:posts post-id-456` |
-| Unique collection, tags | Set | `SADD post:456:tags javascript typescript` |
-| Ranked items, leaderboard | Sorted Set | `ZADD leaderboard 1500 user-123` |
-| Temporary data, sessions | String + TTL | `SET session:abc123 '...' EX 3600` |
-| Boolean flags | String | `SET feature:dark-mode 1` |
-| Counting unique items | HyperLogLog | `PFADD daily:visitors user-123` |
-| Geospatial queries | Geo | `GEOADD locations 13.361 38.116 "Palermo"` |
+| Simple value, cache entry | String | SET cache:user:123 '{"name":"Alice"}' |
+| Object with fields | Hash | HSET user:123 name Alice email alice@example.com |
+| Ordered list, recent items | List | LPUSH recent:posts post-id-456 |
+| Unique collection, tags | Set | SADD post:456:tags javascript typescript |
+| Ranked items, leaderboard | Sorted Set | ZADD leaderboard 1500 user-123 |
+| Temporary data, sessions | String + TTL | SET session:abc123 '...' EX 3600 |
+| Boolean flags | String | SET feature:dark-mode 1 |
+| Counting unique items | HyperLogLog | PFADD daily:visitors user-123 |
+| Geospatial queries | Geo | GEOADD locations 13.361 38.116 "Palermo" |
 
 ### Hash vs JSON String
 
@@ -180,7 +180,7 @@ await redis.set(
 const user = JSON.parse(await redis.get('cache:user:123') ?? 'null');
 ```
 
-**Trade-off:** Hashes are more memory-efficient for small objects (Redis optimizes with
+Trade-off: Hashes are more memory-efficient for small objects (Redis optimizes with
 ziplist encoding) and allow partial reads/writes. JSON strings are simpler when you always
 need the full object and want to deserialize to a typed object.
 
@@ -212,7 +212,7 @@ async function getUser(id: string): Promise<User> {
 }
 ```
 
-**Why TTL is essential:** Without TTL, cached data becomes stale forever. TTL provides
+Why TTL is essential: Without TTL, cached data becomes stale forever. TTL provides
 automatic cache invalidation — even if your explicit invalidation logic has bugs, the
 worst case is serving data that's at most TTL seconds old.
 
@@ -299,9 +299,9 @@ async function invalidatePattern(pattern: string): Promise<number> {
 }
 ```
 
-**Why SCAN not KEYS:** `KEYS pattern` blocks the Redis server while it scans ALL keys.
+Why SCAN not KEYS: KEYS pattern blocks the Redis server while it scans ALL keys.
 On a Redis instance with millions of keys, this blocks all other clients for seconds.
-`SCAN` is cursor-based and non-blocking — it returns results incrementally without
+SCAN is cursor-based and non-blocking — it returns results incrementally without
 stopping the world.
 
 ### Cache Stampede Prevention
@@ -558,7 +558,7 @@ async function getUser(id: string): Promise<User> {
 }
 ```
 
-**Why graceful degradation:** Redis should accelerate your application, not be a single
+Why graceful degradation: Redis should accelerate your application, not be a single
 point of failure. If caching is down, the app should fall through to the database — slower,
 but functional. Critical state (sessions, rate limits) may need a different strategy,
 but cache misses should never crash the application.
@@ -763,7 +763,7 @@ describe('Rate Limiter', () => {
 
 ## Quick Reference Card
 
-**Always do:**
+Always do:
 - Use ioredis with proper retry strategy
 - Set TTL on every key (prevent unbounded memory growth)
 - Use SCAN instead of KEYS in production
@@ -774,12 +774,12 @@ describe('Rate Limiter', () => {
 - Use structured key naming with colon separators
 - Encrypt sensitive data before storing
 
-**Never do:**
-- Use `KEYS *` in production (blocks Redis server)
+Never do:
+- Use KEYS * in production (blocks Redis server)
 - Store sensitive data without TTL
 - Let caches grow unboundedly (no TTL, no eviction policy)
 - Use Redis as the only data store (it's volatile by default)
 - Block the main connection with BRPOP in a web server
-- Ignore connection errors (always handle `error` events)
+- Ignore connection errors (always handle error events)
 - Store large values (>1MB) — use blob storage instead
-- Use `FLUSHALL` in production scripts (too easy to accidentally run)
+- Use FLUSHALL in production scripts (too easy to accidentally run)

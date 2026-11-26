@@ -1,19 +1,22 @@
 #!/usr/bin/env node
 'use strict';
 
-// Ensure the Context7 MCP server (up-to-date library docs) is configured in Claude
-// Code. Context7 is an MCP server from Upstash; it's added with the `claude` CLI:
+// Ensure the Context7 MCP server (up-to-date library docs) is configured in
+// Claude Code. Context7 is an MCP server from Upstash; it's added with the
+// `claude` CLI:
 //   claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp
-// (works without an API key at basic rate limits). Detection: `claude mcp list`.
+// (works without an API key at basic rate limits). Detection:
+// `claude mcp list`.
 //
 // Usage:
-//   node scripts/ensure-context7.js            # detect; if missing, plan + confirm + add
-//   node scripts/ensure-context7.js --check    # detect only, never modify config
+//   node scripts/ensure-context7.js            # detect; if missing, plan +
+//                                              # confirm + add
+//   node scripts/ensure-context7.js --check    # detect only, never modify
 //   node scripts/ensure-context7.js --dry-run  # print the plan, change nothing
 //   node scripts/ensure-context7.js --yes      # add without the confirm prompt
-//   node scripts/ensure-context7.js --scope=user|project|local   (default: user)
-//   node scripts/ensure-context7.js --transport=stdio|http       (default: auto)
-//   node scripts/ensure-context7.js --api-key=KEY                 (optional)
+//   node scripts/ensure-context7.js --scope=user|project|local  (default: user)
+//   node scripts/ensure-context7.js --transport=stdio|http      (default: auto)
+//   node scripts/ensure-context7.js --api-key=KEY                (optional)
 //   node scripts/ensure-context7.js --json     # machine-readable result line
 
 const { spawnSync } = require('node:child_process');
@@ -21,23 +24,31 @@ const readline = require('node:readline');
 const { stdout, stdin } = require('node:process');
 const { makeColors, resolveColor } = require('./lib/render');
 
+const PROBE_TIMEOUT_MS = 20000;
+const EXIT_OK = 0;
+const EXIT_FAILED = 1;
+const CONTEXT7_HTTP_URL = 'https://mcp.context7.com/mcp';
+const CONTEXT7_STDIO_PACKAGE = '@upstash/context7-mcp';
+
 const argv = process.argv.slice(2);
-const flag = (name) => argv.includes(name);
-const valOf = (name, def = null) => {
-  const a = argv.find((x) => x.startsWith(name + '='));
-  return a ? a.slice(name.length + 1) : def;
+const hasFlag = (name) => argv.includes(name);
+const valueOf = (name, fallback = null) => {
+  const prefix = name + '=';
+  const arg = argv.find((candidate) => candidate.startsWith(prefix));
+  return arg ? arg.slice(prefix.length) : fallback;
 };
 const opts = {
-  check: flag('--check'),
-  dryRun: flag('--dry-run'),
-  yes: flag('--yes') || flag('-y'),
-  json: flag('--json'),
-  help: flag('--help') || flag('-h'),
-  scope: valOf('--scope', 'user'),
-  transport: valOf('--transport', null),
-  apiKey: valOf('--api-key', process.env.CONTEXT7_API_KEY || null),
+  check: hasFlag('--check'),
+  dryRun: hasFlag('--dry-run'),
+  yes: hasFlag('--yes') || hasFlag('-y'),
+  json: hasFlag('--json'),
+  help: hasFlag('--help') || hasFlag('-h'),
+  scope: valueOf('--scope', 'user'),
+  transport: valueOf('--transport', null),
+  apiKey: valueOf('--api-key', process.env.CONTEXT7_API_KEY || null),
 };
-const c = makeColors(resolveColor({ argv, env: process.env, isTTY: Boolean(stdout.isTTY) }));
+const isTTY = Boolean(stdout.isTTY);
+const colors = makeColors(resolveColor({ argv, env: process.env, isTTY }));
 
 const HELP = `ensure-context7 — configure the Context7 MCP server in Claude Code
 
@@ -55,127 +66,209 @@ Options:
   -h, --help              Show this help
 `;
 
+// Run a command for its output. A throw from spawnSync is reported as a
+// failed probe ({ ok: false }) — the caller only needs to know the tool is
+// unusable.
 const probe = (cmd, args = []) => {
+  const spawnOptions = { encoding: 'utf8', timeout: PROBE_TIMEOUT_MS };
   try {
-    const r = spawnSync(cmd, args, { encoding: 'utf8', timeout: 20000 });
-    return { ok: r.status === 0, out: `${r.stdout || ''}${r.stderr || ''}`, code: r.status };
-  } catch {
+    const result = spawnSync(cmd, args, spawnOptions);
+    const out = `${result.stdout || ''}${result.stderr || ''}`;
+    return { ok: result.status === 0, out, code: result.status };
+  } catch (error) {
     return { ok: false, out: '', code: null };
   }
 };
 
-const claudePresent = () => probe('claude', ['--version']).ok;
+const isClaudePresent = () => probe('claude', ['--version']).ok;
+
 const detectContext7 = () => {
-  const r = probe('claude', ['mcp', 'list']);
-  if (!r.ok) return { checked: false, found: false };
-  return { checked: true, found: /context7/i.test(r.out) };
+  const result = probe('claude', ['mcp', 'list']);
+  if (!result.ok) return { checked: false, found: false };
+  return { checked: true, found: /context7/i.test(result.out) };
 };
 
-const line = (s) => stdout.write(s + '\n');
-const finish = (result, code) => {
+const line = (text) => stdout.write(text + '\n');
+
+const finish = (result, exitCode) => {
   if (opts.json) line(JSON.stringify(result));
-  process.exit(code);
+  process.exit(exitCode);
 };
 
 const buildCommand = (transport) => {
   const scope = `--scope ${opts.scope}`;
   if (transport === 'http') {
-    const header = opts.apiKey ? ` --header "CONTEXT7_API_KEY: ${opts.apiKey}"` : '';
-    return `claude mcp add ${scope}${header} --transport http context7 https://mcp.context7.com/mcp`;
+    const header = opts.apiKey
+      ? ` --header "CONTEXT7_API_KEY: ${opts.apiKey}"`
+      : '';
+    return (
+      `claude mcp add ${scope}${header} ` +
+      `--transport http context7 ${CONTEXT7_HTTP_URL}`
+    );
   }
   const key = opts.apiKey ? ` --api-key ${opts.apiKey}` : '';
-  return `claude mcp add ${scope} context7 -- npx -y @upstash/context7-mcp${key}`;
+  return (
+    `claude mcp add ${scope} context7 -- ` +
+    `npx -y ${CONTEXT7_STDIO_PACKAGE}${key}`
+  );
 };
 
 const runShell = (cmd) => {
-  line(`\n  ${c.gray('$')} ${c.bold(cmd)}`);
+  line(`\n  ${colors.gray('$')} ${colors.bold(cmd)}`);
   return spawnSync('sh', ['-c', cmd], { stdio: 'inherit' }).status === 0;
 };
 
-const confirm = (q) =>
+const confirm = (question) =>
   new Promise((resolve) => {
     const rl = readline.createInterface({ input: stdin, output: stdout });
-    rl.question(q, (a) => {
+    rl.question(question, (answer) => {
       rl.close();
-      resolve(/^y(es)?$/i.test((a || '').trim()));
+      resolve(/^y(es)?$/i.test((answer || '').trim()));
     });
   });
+
+const printHeader = () => {
+  const title = colors.bold('Context7');
+  line('');
+  line(`  ${colors.cyan('◆')} ${title} — up-to-date library docs (MCP)`);
+};
+
+const printNoClaude = () => {
+  const missing = '✗ Claude Code CLI (`claude`) not found on PATH.';
+  const addCommand = colors.cyan('claude mcp add');
+  line(`  ${colors.red(missing)}`);
+  line(`  Install Claude Code, then re-run — this uses ${addCommand}.\n`);
+};
+
+const printDetection = (isFound) => {
+  if (isFound) {
+    const detail = colors.dim('(context7 is in `claude mcp list`)');
+    line(`  ${colors.green('✅ configured')}  ${detail}\n`);
+    return;
+  }
+  const detail = colors.dim('(not in `claude mcp list`)');
+  line(`  ${colors.yellow('◇ not configured')}  ${detail}`);
+};
+
+// stdio needs npx; without it fall back to the remote http endpoint.
+const chooseTransport = () => {
+  if (opts.transport) return opts.transport;
+  return probe('npx', ['--version']).ok ? 'stdio' : 'http';
+};
+
+const printPlan = (transport, cmd) => {
+  const keyNote = opts.apiKey
+    ? colors.dim(' (with API key)')
+    : colors.dim(' (no API key — basic rate limits)');
+  const via = colors.bold(transport);
+  const scope = colors.bold(opts.scope);
+  line('');
+  line(
+    `  ${colors.gray('Plan')}  add context7 via ${via} at scope ${scope}` +
+      keyNote,
+  );
+  line(`    ${colors.gray('$')} ${cmd}`);
+};
+
+const printRefusal = () => {
+  const refusal = 'Refusing to modify MCP config without confirmation.';
+  line(
+    `\n  ${colors.yellow(refusal)} Re-run with ${colors.cyan('--yes')}.\n`,
+  );
+};
+
+// --yes skips the prompt; a non-interactive stdin refuses rather than
+// changing config unattended.
+const isAddConfirmed = async () => {
+  if (opts.yes) return true;
+  if (!stdin.isTTY) {
+    printRefusal();
+    return false;
+  }
+  const question = colors.cyan('Add the Context7 MCP server?');
+  const isAccepted = await confirm(`\n  ${question} [y/N] `);
+  if (!isAccepted) line(`\n  ${colors.dim('Cancelled.')}\n`);
+  return isAccepted;
+};
+
+const printAdded = () => {
+  const restart = colors.yellow('↻ Restart Claude Code (or reconnect MCP)');
+  const tools = colors.cyan('mcp__context7__*');
+  const detail = colors.dim('context7 added to Claude Code');
+  line(`  ${colors.green('✅ configured')}  ${detail}`);
+  line(`  ${restart} for the ${tools} tools to load this session.\n`);
+};
+
+const printNotListedYet = () => {
+  const warning =
+    '⚠ Ran the add command, but context7 is not showing in ' +
+    '`claude mcp list` yet.';
+  const list = colors.cyan('claude mcp list');
+  const get = colors.cyan('claude mcp get context7');
+  line(`  ${colors.yellow(warning)}`);
+  line(`  Check ${list} / ${get}.\n`);
+};
+
+const addAndVerify = (transport, cmd) => {
+  if (!runShell(cmd)) {
+    line(`\n  ${colors.red('✗ `claude mcp add` failed.')}\n`);
+    const result = { configured: false, method: transport, failed: true };
+    return finish(result, EXIT_FAILED);
+  }
+  const after = detectContext7();
+  line('');
+  if (after.found) {
+    printAdded();
+    const result = {
+      configured: true,
+      method: transport,
+      needsReconnect: true,
+    };
+    return finish(result, EXIT_OK);
+  }
+  printNotListedYet();
+  return finish({ configured: false, method: transport }, EXIT_FAILED);
+};
+
+const configure = async () => {
+  const transport = chooseTransport();
+  const cmd = buildCommand(transport);
+  printPlan(transport, cmd);
+  if (opts.dryRun) {
+    line(`\n  ${colors.dim('--dry-run: nothing changed.')}\n`);
+    const result = { configured: false, planned: transport, command: cmd };
+    return finish(result, EXIT_OK);
+  }
+  if (!(await isAddConfirmed())) {
+    return finish({ configured: false, confirmed: false }, EXIT_FAILED);
+  }
+  return addAndVerify(transport, cmd);
+};
 
 const main = async () => {
   if (opts.help) {
     stdout.write(HELP);
     return;
   }
-
-  line('');
-  line(`  ${c.cyan('◆')} ${c.bold('Context7')} — up-to-date library docs (MCP)`);
-
-  if (!claudePresent()) {
-    line(`  ${c.red('✗ Claude Code CLI (`claude`) not found on PATH.')}`);
-    line(`  Install Claude Code, then re-run — this uses ${c.cyan('claude mcp add')}.\n`);
-    return finish({ configured: false, reason: 'no-claude-cli' }, 1);
+  printHeader();
+  if (!isClaudePresent()) {
+    printNoClaude();
+    return finish({ configured: false, reason: 'no-claude-cli' }, EXIT_FAILED);
   }
-
-  // 1. Already configured?
-  const d = detectContext7();
-  if (d.found) {
-    line(`  ${c.green('✅ configured')}  ${c.dim('(context7 is in `claude mcp list`)')}\n`);
-    return finish({ configured: true, method: 'present' }, 0);
+  const detection = detectContext7();
+  printDetection(detection.found);
+  if (detection.found) {
+    return finish({ configured: true, method: 'present' }, EXIT_OK);
   }
-  line(`  ${c.yellow('◇ not configured')}  ${c.dim('(not in `claude mcp list`)')}`);
-
   if (opts.check) {
-    line(`\n  ${c.dim('--check: detection only, nothing changed.')}\n`);
-    return finish({ configured: false }, 1);
+    line(`\n  ${colors.dim('--check: detection only, nothing changed.')}\n`);
+    return finish({ configured: false }, EXIT_FAILED);
   }
-
-  // 2. Choose transport (stdio needs npx; else remote http).
-  const npx = probe('npx', ['--version']).ok;
-  const transport = opts.transport || (npx ? 'stdio' : 'http');
-  const cmd = buildCommand(transport);
-
-  line('');
-  line(`  ${c.gray('Plan')}  add context7 via ${c.bold(transport)} at scope ${c.bold(opts.scope)}${opts.apiKey ? c.dim(' (with API key)') : c.dim(' (no API key — basic rate limits)')}`);
-  line(`    ${c.gray('$')} ${cmd}`);
-
-  if (opts.dryRun) {
-    line(`\n  ${c.dim('--dry-run: nothing changed.')}\n`);
-    return finish({ configured: false, planned: transport, command: cmd }, 0);
-  }
-
-  let go = opts.yes;
-  if (!go) {
-    if (stdin.isTTY) {
-      go = await confirm(`\n  ${c.cyan('Add the Context7 MCP server?')} [y/N] `);
-    } else {
-      line(`\n  ${c.yellow('Refusing to modify MCP config without confirmation.')} Re-run with ${c.cyan('--yes')}.\n`);
-      return finish({ configured: false, confirmed: false }, 1);
-    }
-  }
-  if (!go) {
-    line(`\n  ${c.dim('Cancelled.')}\n`);
-    return finish({ configured: false, confirmed: false }, 1);
-  }
-
-  // 3. Execute + verify.
-  if (!runShell(cmd)) {
-    line(`\n  ${c.red('✗ `claude mcp add` failed.')}\n`);
-    return finish({ configured: false, method: transport, failed: true }, 1);
-  }
-
-  const after = detectContext7();
-  line('');
-  if (after.found) {
-    line(`  ${c.green('✅ configured')}  ${c.dim('context7 added to Claude Code')}`);
-    line(`  ${c.yellow('↻ Restart Claude Code (or reconnect MCP)')} for the ${c.cyan('mcp__context7__*')} tools to load this session.\n`);
-    return finish({ configured: true, method: transport, needsReconnect: true }, 0);
-  }
-  line(`  ${c.yellow('⚠ Ran the add command, but context7 is not showing in `claude mcp list` yet.')}`);
-  line(`  Check ${c.cyan('claude mcp list')} / ${c.cyan('claude mcp get context7')}.\n`);
-  return finish({ configured: false, method: transport }, 1);
+  return configure();
 };
 
 main().catch((error) => {
-  process.stderr.write(`ensure-context7 failed: ${error && error.message ? error.message : error}\n`);
-  process.exit(1);
+  const message = error && error.message ? error.message : error;
+  process.stderr.write(`ensure-context7 failed: ${message}\n`);
+  process.exit(EXIT_FAILED);
 });

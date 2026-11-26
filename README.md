@@ -1,4 +1,4 @@
-# 🏗️ Dev Pipeline for Claude — v3.1 (Agent-First + Slash Commands + Schema)
+# 🏗️ Dev Pipeline for Claude — v3.3.0 (Agent-First + Slash Commands + Schema)
 
 A comprehensive 6-phase development pipeline that turns Claude into a senior engineering team. From idea to production-ready, tested, documented code — using **independent agents** with isolated context, scoped tools, and per-phase model selection.
 
@@ -19,13 +19,13 @@ A collection of **Claude Code agents, skills, and slash commands** (structured m
 - **Canonical JSON Schema** — `pipeline-state.schema.json` validates every state update. Explicit verdict → status mapping.
 - **Operational guardrails** — Every agent has a git-safety + resume-safety section (no unauthorized commits, no clobbering artifacts, idempotent re-runs)
 - **Deduplicated references** — Reference library lives in one place (`references/` at repo root); the phase agents load from this tree on demand
-- **Frontmatter documentation** — `agents/FRONTMATTER.md` documents which YAML fields are authoritative vs advisory
+- **Frontmatter documentation** — `FRONTMATTER.md` documents what each agent YAML field does
 
 ## What v3.0 Established
 
 - **Independent agents** — Each phase runs in its own context window (no cross-phase pollution)
 - **Scoped tools** — Code review is read-only, investigation can't edit source
-- **Per-phase models** — Opus for complex phases (brainstorm, implementation, review), Sonnet for structured phases
+- **Per-phase models** — Opus for complex phases (brainstorm, investigation, review), Sonnet for structured phases (planning, implementation, testing, documentation)
 - **Parallel code review** — 3 agents review simultaneously (security, quality, compliance)
 - **Self-verification gates** — Every agent validates its output before completing
 - **Research-backed improvements** — Mutation testing, property-based tests, hypothesis-evidence matrix, ADR automation
@@ -36,7 +36,7 @@ A collection of **Claude Code agents, skills, and slash commands** (structured m
 - 🧠 **Brainstorm** (opus, blue) — Requirements via questioning + constraint exploration, multi-perspective analysis, completeness scoring
 - 🔎 **Investigation** (opus, purple) — Root cause analysis + git bisect, hypothesis-evidence matrix, evidence thresholds
 - 📋 **Planning** (sonnet, green) — Task breakdown + DAG dependency analysis, solvability verification, error propagation
-- ⚡ **Implementation** (opus, orange) — Strict incremental execution + scaffolding-first, per-task self-verification
+- ⚡ **Implementation** (sonnet, orange) — Strict incremental execution + scaffolding-first, per-task self-verification
 - 🔍 **Code Review** (opus, red) — 18-area review + parallel agents, confidence scoring, trajectory analysis, counterfactual analysis
 - 🧪 **Testing** (sonnet, yellow) — Test generation + mutation testing, property-based tests, multi-metric quality assessment
 - 📝 **Documentation** (sonnet, cyan) — Doc generation + ADR automation, living documentation, command verification
@@ -163,7 +163,7 @@ Installing the plugin registers five slash commands (`/start`, `/continue`, `/st
 You: "Build me a URL shortener with analytics"
 Claude: [Brainstorm] Asks about requirements, proposes approaches → spec.md
 Claude: [Planning] Breaks into 15 tasks with dependencies → plan.md + docs/plans/
-Claude: [Implementation] Implements in batches, quality gates after each
+Claude: [Implementation] Implements in batches without pausing, fast checks after each, full gate at the end
 Claude: [Code Review] Reviews across 18 areas, finds 2 major issues → fix-plan.md
 Claude: [Implementation] Fixes the 2 issues
 Claude: [Code Review] Re-reviews (diff mode) → approved
@@ -201,8 +201,9 @@ dev-pipeline/
 │   ├── implementation.md
 │   ├── code-review.md
 │   ├── testing.md
-│   ├── documentation.md
-│   └── FRONTMATTER.md
+│   └── documentation.md                 ← only phase agents here: every .md becomes an agent
+├── bin/devpipe                          ← on PATH: state / gate / next / preflight / plan / review-scope / findings / coverage / doc-drift
+├── hooks/hooks.json                     ← SubagentStop summary for the user + git guard (pipeline never commits)
 ├── skills/                              ← skills
 │   ├── SKILL.md                         ← dev-pipeline (agent orchestrator)
 │   ├── code-graph/SKILL.md              ← code-graph (Graphify knowledge-graph skill)
@@ -215,17 +216,21 @@ dev-pipeline/
 │   └── reset.md
 ├── scripts/                             ← zero-dep Node helper CLIs
 │   ├── select-phases.js                 ← interactive phase picker
-│   ├── summary.js                       ← pretty per-phase work summary
+│   ├── summary.js                       ← per-phase work summary (also the SubagentStop hook)
+│   ├── devpipe.js                       ← the devpipe CLI (subcommands in lib/cmd/)
+│   ├── git-guard.js                     ← PreToolUse hook: blocks git add/commit inside agents
+│   ├── validate-plugin.js               ← repo checks (run before committing; CI runs it)
 │   ├── ensure-graphify.js               ← Graphify install bootstrap (code-graph skill)
 │   ├── ensure-context7.js               ← Context7 MCP bootstrap (preflight)
-│   └── lib/                             ← render / state / artifacts / phases/*
+│   └── lib/                             ← render / state / artifacts / schema-validate / cmd/* / phases/*
+├── evals/                               ← claude plugin eval suite (see evals/README.md)
 
 ├── references/                          ← Shared reference library
 │   ├── brainstorm/creativity-techniques.md
 │   ├── investigation/investigation-patterns.md
-│   ├── implementation/                  ← 13 files (clean-code, js-ts, standards, error-handling, code-style, data-structures, gof-patterns, security, databases, frameworks)
-│   ├── code-review/review-checklists.md
-│   ├── testing/test-patterns.md
+│   ├── implementation/                  ← 21 files (design & clean code, typescript, standards, error handling, patterns, performance, nodejs, security, databases, frameworks)
+│   ├── code-review/                     ← review-checklists, reviewer-guidelines, review-reception, requesting-review
+│   ├── testing/                         ← test-patterns, test-driven-development, testing-anti-patterns
 │   └── documentation/doc-templates.md
 ├── examples/
 │   ├── pipeline-state.example.json
@@ -236,6 +241,7 @@ dev-pipeline/
 │   ├── fix-test-plan.example.md
 │   └── test-report.example.md
 ├── pipeline-state.schema.json           ← JSON Schema draft-07 for pipeline-state.json
+├── FRONTMATTER.md                       ← what each agent frontmatter field does
 ├── README.md                            ← You are here
 ├── USAGE.md
 ├── CONTRIBUTING.md

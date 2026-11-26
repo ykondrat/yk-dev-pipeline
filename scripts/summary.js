@@ -10,18 +10,27 @@
 //   node scripts/summary.js code-review
 //   node scripts/summary.js testing --cwd ./my-project
 //   node scripts/summary.js --no-artifacts --color=never
+//   node scripts/summary.js --all --state examples/pipeline-state.example.json
+//   node scripts/summary.js --hook
+//     SubagentStop hook: stdin JSON → {"systemMessage"}
 //
-// Flags: --all  --cwd <dir>  --color=auto|always|never  --ascii  --no-artifacts  --help
+// Flags: --all  --cwd <dir>  --state <file>  --hook
+//        --color=auto|always|never  --ascii  --no-artifacts  --help
+//
+// Exit codes: 0 ok · 1 no state file · 2 unknown phase. --hook always exits 0
+// (a hook must never break the session) and prints nothing when there's
+// nothing to show.
 //
 // Color renders in a real terminal (TTY). When piped/captured it auto-disables
 // (clean emoji/plain text) unless --color=always / FORCE_COLOR is set.
 
+const fs = require('node:fs');
 const path = require('node:path');
 const { stdout } = require('node:process');
 
 const render = require('./lib/render');
 const { findStateFile, loadState } = require('./lib/state');
-const artifactParsers = require('./lib/artifacts');
+const parsers = require('./lib/artifacts');
 
 const RENDERERS = {
   brainstorm: require('./lib/phases/brainstorm'),
@@ -33,143 +42,312 @@ const RENDERERS = {
   documentation: require('./lib/phases/documentation'),
 };
 
-const HELP = `pipeline work-summary
+const HELP = [
+  'pipeline work-summary',
+  '',
+  'Usage: node scripts/summary.js [phase] [options]',
+  '',
+  'Arguments:',
+  `  phase                 One of: ${render.PHASE_ORDER.join(', ')}`,
+  "                        (default: the state's current_phase)",
+  '',
+  'Options:',
+  '  --all                 Summarize every phase present in ' +
+    'pipeline-state.json',
+  '  --cwd <dir>           Directory to search for pipeline-state.json ' +
+    '(default: cwd)',
+  '  --state <file>        Use this state file directly (e.g. an example file)',
+  '  --hook                Run as a Claude Code SubagentStop hook: ' +
+    'read the hook JSON on',
+  '                        stdin, print {"systemMessage": "<summary>"} ' +
+    'for a finished',
+  '                        pipeline phase so the user sees it, ' +
+    'else print nothing',
+  '  --color=auto|always|never   Color mode ' +
+    '(default: auto — color only in a TTY)',
+  '  --ascii               Use ASCII box characters instead of Unicode',
+  '  --no-artifacts        Render from pipeline-state.json only ' +
+    '(skip parsing .md files)',
+  '  -h, --help            Show this help',
+  '',
+].join('\n');
 
-Usage: node scripts/summary.js [phase] [options]
+// Claude Code rejects a systemMessage over 10,000 chars — stay under it.
+const HOOK_MESSAGE_MAX_CHARS = 9500;
+const FINISHED_STATUSES = ['completed', 'blocked'];
 
-Arguments:
-  phase                 One of: ${render.PHASE_ORDER.join(', ')}
-                        (default: the state's current_phase)
+const DEFAULT_OPTIONS = {
+  phase: null,
+  all: false,
+  cwd: null,
+  state: null,
+  hook: false,
+  ascii: false,
+  artifacts: true,
+  help: false,
+};
 
-Options:
-  --all                 Summarize every phase present in pipeline-state.json
-  --cwd <dir>           Directory to search for pipeline-state.json (default: cwd)
-  --color=auto|always|never   Color mode (default: auto — color only in a TTY)
-  --ascii               Use ASCII box characters instead of Unicode
-  --no-artifacts        Render from pipeline-state.json only (skip parsing .md files)
-  -h, --help            Show this help
-`;
+const BOOLEAN_FLAGS = new Map([
+  ['--all', { key: 'all', value: true }],
+  ['--ascii', { key: 'ascii', value: true }],
+  ['--no-artifacts', { key: 'artifacts', value: false }],
+  ['-h', { key: 'help', value: true }],
+  ['--help', { key: 'help', value: true }],
+  ['--hook', { key: 'hook', value: true }],
+]);
+
+const VALUE_FLAGS = new Map([
+  ['--cwd', 'cwd'],
+  ['--state', 'state'],
+]);
+
+const INLINE_FLAGS = [
+  { prefix: '--cwd=', key: 'cwd' },
+  { prefix: '--state=', key: 'state' },
+];
+
+// --color is read separately by render.resolveColor, so it is not a flag here.
+const readFlag = (argv, index) => {
+  const arg = argv[index];
+  if (BOOLEAN_FLAGS.has(arg)) return { ...BOOLEAN_FLAGS.get(arg), skip: 0 };
+  if (VALUE_FLAGS.has(arg)) {
+    return { key: VALUE_FLAGS.get(arg), value: argv[index + 1], skip: 1 };
+  }
+  const inline = INLINE_FLAGS.find((flag) => arg.startsWith(flag.prefix));
+  if (!inline) return null;
+
+  return { key: inline.key, value: arg.slice(inline.prefix.length), skip: 0 };
+};
 
 const parseArgs = (argv) => {
-  const opts = { phase: null, all: false, cwd: null, ascii: false, artifacts: true, help: false };
+  const opts = { ...DEFAULT_OPTIONS };
+
   for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--all') opts.all = true;
-    else if (a === '--ascii') opts.ascii = true;
-    else if (a === '--no-artifacts') opts.artifacts = false;
-    else if (a === '-h' || a === '--help') opts.help = true;
-    else if (a === '--cwd') opts.cwd = argv[++i];
-    else if (a.startsWith('--cwd=')) opts.cwd = a.slice('--cwd='.length);
-    else if (a.startsWith('--color')) {
-      /* handled by render.resolveColor */
-    } else if (!a.startsWith('-') && !opts.phase) opts.phase = a;
+    const flag = readFlag(argv, i);
+    if (flag) {
+      opts[flag.key] = flag.value;
+      i += flag.skip;
+    } else if (!argv[i].startsWith('-') && !opts.phase) {
+      opts.phase = argv[i];
+    }
   }
+
   return opts;
 };
 
-const loadArtifacts = (phase, ps, dir) => {
-  const { readArtifact } = artifactParsers;
-  const find = (re) => (Array.isArray(ps.outputs) ? ps.outputs.find((f) => re.test(f)) : null);
-  const out = {};
-  if (phase === 'brainstorm') out.spec = artifactParsers.parseSpec(readArtifact(dir, 'spec.md'));
-  else if (phase === 'investigation') {
-    out.investigation = artifactParsers.parseInvestigation(
-      readArtifact(dir, find(/investigation.*\.md$/i) || ''),
-    );
-  } else if (phase === 'planning') out.plan = artifactParsers.parsePlan(readArtifact(dir, 'plan.md'));
-  else if (phase === 'code-review') {
-    out.review = artifactParsers.parseReview(readArtifact(dir, 'review.md'));
-    out.fixPlan = artifactParsers.parseFixPlan(readArtifact(dir, 'fix-plan.md'));
-  } else if (phase === 'testing') {
-    out.testReport = artifactParsers.parseTestReport(readArtifact(dir, 'test-report.md'));
-  } else if (phase === 'documentation') {
-    out.docReport = artifactParsers.parseDocReport(readArtifact(dir, 'doc-report.md'));
-  }
-  return out;
+const findOutput = (ps, pattern) =>
+  Array.isArray(ps.outputs) ? ps.outputs.find((f) => pattern.test(f)) : null;
+
+const read = (dir, file) => parsers.readArtifact(dir, file);
+
+const ARTIFACT_LOADERS = {
+  brainstorm: (dir) => ({ spec: parsers.parseSpec(read(dir, 'spec.md')) }),
+  investigation: (dir, ps) => {
+    const file = findOutput(ps, /investigation.*\.md$/i) || '';
+
+    return { investigation: parsers.parseInvestigation(read(dir, file)) };
+  },
+  planning: (dir) => ({ plan: parsers.parsePlan(read(dir, 'plan.md')) }),
+  'code-review': (dir) => ({
+    review: parsers.parseReview(read(dir, 'review.md')),
+    fixPlan: parsers.parseFixPlan(read(dir, 'fix-plan.md')),
+  }),
+  testing: (dir) => ({
+    testReport: parsers.parseTestReport(read(dir, 'test-report.md')),
+  }),
+  documentation: (dir) => ({
+    docReport: parsers.parseDocReport(read(dir, 'doc-report.md')),
+  }),
 };
 
-const renderPhase = (phase, state, dir, c, opts) => {
-  const meta = render.PHASE_META[phase];
-  const ps = (state.phases && state.phases[phase]) || {};
-  const status = ps.status || 'pending';
+const loadArtifacts = (phase, ps, dir) => {
+  const loader = ARTIFACT_LOADERS[phase];
 
-  // Header line: emoji  LABEL  ·  status badge  ·  duration  ·  (phase suffix)
-  let head = `${meta.emoji}  ${c.bold(c[meta.color](meta.label.toUpperCase()))}`;
-  head += `  ${c.gray('·')}  ${render.statusBadge(status, c)}`;
-  const dur = render.phaseDuration(state, phase);
-  if (dur) head += `  ${c.gray('·')}  ${c.dim(dur)}`;
+  return loader ? loader(dir, ps) : {};
+};
 
-  let body = [];
-  if (status === 'pending') {
-    body = [render.kv('', c.dim('not run yet'), c)];
-  } else {
-    const artifacts = opts.artifacts ? loadArtifacts(phase, ps, dir) : {};
-    const r = RENDERERS[phase](ps, { c, artifacts, state });
-    if (r.headSuffix) head += `  ${c.gray('·')}  ${r.headSuffix}`;
-    body = r.lines || [];
+const renderBody = (phase, ps, { state, dir, c, opts }) => {
+  if ((ps.status || 'pending') === 'pending') {
+    const notRun = render.kv('', c.dim('not run yet'), c);
+
+    return { headSuffix: null, lines: [notRun] };
   }
+  const artifacts = opts.artifacts ? loadArtifacts(phase, ps, dir) : {};
+  const result = RENDERERS[phase](ps, { c, artifacts, state });
 
-  const out = [''];
-  out.push(...render.header(head, { c, colorName: meta.color, ascii: opts.ascii }));
-  out.push(...body);
-  return out;
+  return { headSuffix: result.headSuffix || null, lines: result.lines || [] };
+};
+
+// Header line: emoji  LABEL  ·  status badge  ·  duration  ·  phase suffix
+const renderTitle = (phase, ps, headSuffix, { state, c }) => {
+  const meta = render.PHASE_META[phase];
+  const label = c.bold(c[meta.color](meta.label.toUpperCase()));
+  const phaseTime = render.phaseDuration(state, phase);
+  const parts = [
+    `${meta.emoji}  ${label}`,
+    render.statusBadge(ps.status || 'pending', c),
+    phaseTime ? c.dim(phaseTime) : null,
+    headSuffix,
+  ];
+
+  return parts.filter(Boolean).join(`  ${c.gray('·')}  `);
+};
+
+const renderPhase = (phase, ctx) => {
+  const { state, c, opts } = ctx;
+  const ps = (state.phases && state.phases[phase]) || {};
+  const body = renderBody(phase, ps, ctx);
+  const title = renderTitle(phase, ps, body.headSuffix, ctx);
+  const headerOptions = {
+    c,
+    colorName: render.PHASE_META[phase].color,
+    ascii: opts.ascii,
+  };
+
+  return ['', ...render.header(title, headerOptions), ...body.lines];
+};
+
+const renderSummary = (phases, ctx) => {
+  const lines = phases.flatMap((phase) => renderPhase(phase, ctx));
+  const footer = render.pipelineFooter(ctx.state, ctx.c);
+
+  if (footer) lines.push('', footer);
+  lines.push('');
+
+  return lines.join('\n') + '\n';
+};
+
+const stateLocation = (opts) => {
+  if (opts.state) return ` at ${opts.state}`;
+  if (opts.cwd) return ` under ${opts.cwd}`;
+
+  return '';
+};
+
+const missingStateResult = (opts, c) => {
+  const stateName = c.bold('pipeline-state.json');
+  const flags = `${c.cyan('--cwd <dir>')} / ${c.cyan('--state <file>')}`;
+  const text =
+    `\n  ${c.yellow('◇')}  No ${stateName} found${stateLocation(opts)}.\n` +
+    `     Run a pipeline phase first, or pass ${flags}.\n\n`;
+
+  return { code: 1, text, state: null };
+};
+
+const unknownPhaseResult = (target, c) => {
+  const text =
+    `\n  ${c.red('✗')}  Unknown phase ${c.bold(String(target))}.\n` +
+    `     Expected one of: ${render.PHASE_ORDER.join(', ')}\n\n`;
+
+  return { code: 2, text, state: null };
+};
+
+const isKnownPhase = (phase) =>
+  Boolean(phase) && Object.hasOwn(render.PHASE_META, phase);
+
+const presentPhases = (state) => {
+  const order = render.PHASE_ORDER;
+  const present = order.filter((p) => state.phases && state.phases[p]);
+  if (present.length) return present;
+  const selected = state.selected_phases || [];
+
+  return order.filter((p) => selected.includes(p));
+};
+
+const resolveStateFile = (opts) =>
+  opts.state ? path.resolve(opts.state) : findStateFile(opts.cwd);
+
+// Render the summary text. Returns { code, text, state }; never writes/exits.
+const buildSummary = (opts, c) => {
+  const stateFile = resolveStateFile(opts);
+  const state = loadState(stateFile);
+  if (!state) return missingStateResult(opts, c);
+  const target = opts.phase || state.current_phase;
+  if (!opts.all && !isKnownPhase(target)) return unknownPhaseResult(target, c);
+  const phases = opts.all ? presentPhases(state) : [target];
+  const ctx = { state, dir: path.dirname(stateFile), c, opts };
+
+  return { code: 0, text: renderSummary(phases, ctx), state };
+};
+
+// Returns the parsed hook payload, or null when stdin is not valid JSON —
+// a hook stays silent on bad input rather than breaking the session.
+const readHookInput = () => {
+  try {
+    return JSON.parse(fs.readFileSync(0, 'utf8') || '{}');
+  } catch (error) {
+    return null;
+  }
+};
+
+const hookPhase = (input) => {
+  const agent = String(input.agent_type || '').split(':').pop();
+
+  return Object.hasOwn(render.PHASE_META, agent) ? agent : null;
+};
+
+const isPhaseFinished = (state, phase) => {
+  const ps = state && state.phases && state.phases[phase];
+
+  return Boolean(ps) && FINISHED_STATUSES.includes(ps.status);
+};
+
+const hookMessage = (text) => {
+  const body = text.trim();
+  if (body.length <= HOOK_MESSAGE_MAX_CHARS) return body;
+
+  return `${body.slice(0, HOOK_MESSAGE_MAX_CHARS)}\n…(truncated)`;
+};
+
+// SubagentStop hook. Shows the summary only when a pipeline phase agent
+// stopped with its phase finished (completed or blocked) — not on NEEDS_INPUT
+// pauses, not for unrelated agents.
+const runHook = () => {
+  const input = readHookInput();
+  if (!input) return;
+  const phase = hookPhase(input);
+  if (!phase) return;
+  const opts = { ...DEFAULT_OPTIONS, phase, cwd: input.cwd || null };
+  const summary = buildSummary(opts, render.makeColors(false));
+  if (summary.code !== 0 || !isPhaseFinished(summary.state, phase)) return;
+  const message = hookMessage(summary.text);
+
+  stdout.write(JSON.stringify({ systemMessage: message }) + '\n');
+};
+
+const errorMessage = (error) =>
+  error && error.message ? error.message : String(error);
+
+// A hook must never break the session: report on stderr, keep exit code 0.
+const runHookSafely = () => {
+  try {
+    runHook();
+  } catch (error) {
+    process.stderr.write(`summary --hook failed: ${errorMessage(error)}\n`);
+  }
+};
+
+const runCli = (argv, opts) => {
+  const isTTY = Boolean(stdout.isTTY);
+  const useColor = render.resolveColor({ argv, env: process.env, isTTY });
+  const { code, text } = buildSummary(opts, render.makeColors(useColor));
+
+  stdout.write(text);
+  if (code) process.exitCode = code;
 };
 
 const main = () => {
   const argv = process.argv.slice(2);
   const opts = parseArgs(argv);
 
-  if (opts.help) {
-    stdout.write(HELP);
-    return;
-  }
-
-  const c = render.makeColors(
-    render.resolveColor({ argv, env: process.env, isTTY: Boolean(stdout.isTTY) }),
-  );
-
-  const stateFile = findStateFile(opts.cwd);
-  const state = loadState(stateFile);
-  if (!state) {
-    stdout.write(
-      `\n  ${c.yellow('◇')}  No ${c.bold('pipeline-state.json')} found${opts.cwd ? ` under ${opts.cwd}` : ''}.\n` +
-        `     Run a pipeline phase first, or pass ${c.cyan('--cwd <dir>')}.\n\n`,
-    );
-    return;
-  }
-  const dir = path.dirname(stateFile);
-
-  // Resolve which phases to render.
-  let phases;
-  if (opts.all) {
-    const order = render.PHASE_ORDER;
-    phases = order.filter((p) => state.phases && state.phases[p]);
-    if (!phases.length) phases = order.filter((p) => (state.selected_phases || []).includes(p));
-  } else {
-    const target = opts.phase || state.current_phase;
-    if (!target || !render.PHASE_META[target]) {
-      stdout.write(
-        `\n  ${c.red('✗')}  Unknown phase ${c.bold(String(target))}.\n` +
-          `     Expected one of: ${render.PHASE_ORDER.join(', ')}\n\n`,
-      );
-      return;
-    }
-    phases = [target];
-  }
-
-  const lines = [];
-  for (const p of phases) lines.push(...renderPhase(p, state, dir, c, opts));
-
-  const footer = render.pipelineFooter(state, c);
-  if (footer) lines.push('', footer);
-  lines.push('');
-
-  stdout.write(lines.join('\n') + '\n');
+  if (opts.help) stdout.write(HELP);
+  else if (opts.hook) runHookSafely();
+  else runCli(argv, opts);
 };
 
 try {
   main();
 } catch (error) {
-  process.stderr.write(`summary failed: ${error && error.message ? error.message : error}\n`);
+  process.stderr.write(`summary failed: ${errorMessage(error)}\n`);
   process.exit(1);
 }

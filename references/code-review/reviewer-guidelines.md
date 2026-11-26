@@ -1,7 +1,7 @@
 # Code Reviewer Prompt Template
 
-> **When to load:** Loaded by the code-review agent (`agents/code-review.md`) when conducting a review. ROLE: HOW to review — the senior-reviewer method: calibration, read-only git-range review, and a clear verdict.
-> **See also:** [review-checklists.md](review-checklists.md) — WHAT to check (the 18 review areas, severity guidance). [requesting-review.md](requesting-review.md) — HOW to dispatch a reviewer subagent (the requester side). [review-reception.md](review-reception.md) — HOW to handle feedback ON a review (verify, push back, no performative agreement).
+When to load: Loaded by the code-review agent (agents/code-review.md) when conducting a review. ROLE: HOW to review — the senior-reviewer method: calibration, read-only git-range review, and a clear verdict.
+See also: [review-checklists.md](review-checklists.md) — WHAT to check (the 18 review areas, severity guidance). [requesting-review.md](requesting-review.md) — HOW to dispatch a reviewer subagent (the requester side). [review-reception.md](review-reception.md) — HOW to handle feedback ON a review (verify, push back, no performative agreement).
 
 ## Table of Contents
 
@@ -9,7 +9,7 @@
 
 Use this template when dispatching a code reviewer subagent.
 
-**Purpose:** Review completed work against requirements and code quality standards before it cascades into more work.
+Purpose: Review completed work against requirements and code quality standards before it cascades into more work.
 
 ```
 Subagent (general-purpose):
@@ -132,13 +132,13 @@ Subagent (general-purpose):
     - Avoid giving a clear verdict
 ```
 
-**Placeholders:**
-- `[DESCRIPTION]` — brief summary of what was built
-- `[PLAN_OR_REQUIREMENTS]` — what it should do (plan file path, task text, or requirements)
-- `[BASE_SHA]` — starting commit
-- `[HEAD_SHA]` — ending commit
+Placeholders:
+- [DESCRIPTION] — brief summary of what was built
+- [PLAN_OR_REQUIREMENTS] — what it should do (plan file path, task text, or requirements)
+- [BASE_SHA] — starting commit
+- [HEAD_SHA] — ending commit
 
-**Reviewer returns:** Strengths, Issues (Critical / Important / Minor), Recommendations, Assessment
+Reviewer returns: Strengths, Issues (Critical / Important / Minor), Recommendations, Assessment
 
 ## Example Output
 

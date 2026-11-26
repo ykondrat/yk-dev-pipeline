@@ -1,7 +1,7 @@
 # Web Framework Patterns — Deep Reference
 
-> **When to load:** Loaded by the implementation agent when the project uses Express, Fastify, Hono, or Next.js API routes.
-> **See also:** [frameworks-frontend.md](frameworks-frontend.md) — frontend patterns (React, Next.js App Router, Vue 3, state management).
+When to load: Loaded by the implementation agent when the project uses Express, Fastify, Hono, or Next.js API routes.
+See also: [frameworks-frontend.md](frameworks-frontend.md) — frontend patterns (React, Next.js App Router, Vue 3, state management).
 
 Backend framework patterns for Express, Fastify, Hono, and Next.js API routes.
 Load this reference when the project uses any of these frameworks.
@@ -195,11 +195,11 @@ export const getById = asyncHandler(async (req, res) => {
 ```
 
 ### Express Key Rules
-- **Always use async error forwarding** — Express doesn't catch async errors. Use `asyncHandler` wrapper or `express-async-errors` package.
-- **Error middleware must have 4 parameters** — `(err, req, res, next)`. Even if you don't use `next`, include it.
-- **Order matters** — Middleware runs in registration order. Error handlers must be registered last.
-- **Don't mutate `req` freely** — Extend `Request` type via declaration merging in a `.d.ts` file.
-- **Use `express.json({ limit })` always** — Prevent large payload DoS.
+- Always use async error forwarding — Express doesn't catch async errors. Use asyncHandler wrapper or express-async-errors package.
+- Error middleware must have 4 parameters — (err, req, res, next). Even if you don't use next, include it.
+- ORDER MATTERS — Middleware runs in registration order. Error handlers must be registered last.
+- Don't mutate req freely — Extend Request type via declaration merging in a .d.ts file.
+- Use express.json({ limit }) always — Prevent large payload DoS.
 
 ---
 
@@ -374,12 +374,12 @@ export function errorHandler(
 ```
 
 ### Fastify Key Rules
-- **Use the plugin system** — Encapsulate routes, DB connections, and shared services in plugins with `fastify-plugin`.
-- **Schema-first validation** — Use JSON Schema (or TypeBox) for automatic request/response validation and serialization.
-- **Decorators for DI** — Use `app.decorate()` to attach shared services (DB, cache) to the Fastify instance.
-- **Async all the way** — Fastify is async-native. Return values from handlers instead of calling `reply.send()` when possible.
-- **Don't mix callback and async** — Pick one style per route. Prefer async.
-- **Register cleanup hooks** — Use `onClose` hook for graceful shutdown of connections.
+- USE THE PLUGIN SYSTEM — Encapsulate routes, DB connections, and shared services in plugins with fastify-plugin.
+- SCHEMA-FIRST VALIDATION — Use JSON Schema (or TypeBox) for automatic request/response validation and serialization.
+- DECORATORS FOR DI — Use app.decorate() to attach shared services (DB, cache) to the Fastify instance.
+- ASYNC ALL THE WAY — Fastify is async-native. Return values from handlers instead of calling reply.send() when possible.
+- Don't mix callback and async — Pick one style per route. Prefer async.
+- REGISTER CLEANUP HOOKS — Use onClose hook for graceful shutdown of connections.
 
 ---
 
@@ -492,12 +492,12 @@ export const authenticate: MiddlewareHandler = async (c, next) => {
 ```
 
 ### Hono Key Rules
-- **Web Standard APIs** — Hono uses `Request`/`Response` Web APIs. Works on Node.js, Deno, Bun, Cloudflare Workers.
-- **Use `HTTPException` for errors** — Hono's built-in exception class for consistent error responses.
-- **Validators are middleware** — Use `zValidator` from `@hono/zod-validator` for type-safe request validation.
-- **Context object `c`** — All request/response data accessed through the context. Use `c.set()`/`c.get()` for passing data between middleware.
-- **Lightweight** — Hono has zero dependencies. Use middleware packages selectively.
-- **RPC mode** — Use `hono/client` for type-safe client-server communication (end-to-end type safety).
+- WEB STANDARD APIS — Hono uses Request/Response Web APIs. Works on Node.js, Deno, Bun, Cloudflare Workers.
+- Use HTTPException for errors — Hono's built-in exception class for consistent error responses.
+- VALIDATORS ARE MIDDLEWARE — Use zValidator from @hono/zod-validator for type-safe request validation.
+- Context object c — All request/response data accessed through the context. Use c.set()/c.get() for passing data between middleware.
+- LIGHTWEIGHT — Hono has zero dependencies. Use middleware packages selectively.
+- RPC MODE — Use hono/client for type-safe client-server communication (end-to-end type safety).
 
 ---
 
@@ -641,12 +641,12 @@ export function withAuth(handler: RouteHandler): RouteHandler {
 ```
 
 ### Next.js API Key Rules
-- **File-system routing** — Each `route.ts` file maps to a URL segment. Export named functions matching HTTP methods (`GET`, `POST`, `PUT`, `DELETE`).
-- **`params` is a Promise in Next.js 15+** — Always `await params` before accessing route parameters.
-- **Root `middleware.ts` runs on Edge** — Keep it lightweight. No Node.js APIs (no `fs`, `path`, etc.). For heavy logic, use route-level wrappers.
-- **No shared state** — Route handlers are serverless. Don't rely on in-memory state between requests. Use external stores.
-- **Use `@/` path alias** — Configure in `tsconfig.json` for clean imports.
-- **Server Actions for mutations** — For full-stack Next.js apps, prefer Server Actions over API routes for form submissions.
+- FILE-SYSTEM ROUTING — Each route.ts file maps to a URL segment. Export named functions matching HTTP methods (GET, POST, PUT, DELETE).
+- params is a Promise in Next.js 15+ — Always await params before accessing route parameters.
+- Root middleware.ts runs on Edge — Keep it lightweight. No Node.js APIs (no fs, path, etc.). For heavy logic, use route-level wrappers.
+- NO SHARED STATE — Route handlers are serverless. Don't rely on in-memory state between requests. Use external stores.
+- Use @/ path alias — Configure in tsconfig.json for clean imports.
+- SERVER ACTIONS FOR MUTATIONS — For full-stack Next.js apps, prefer Server Actions over API routes for form submissions.
 
 ---
 
@@ -755,17 +755,17 @@ async function healthCheck() {
 
 | Factor | Express | Fastify | Hono | Next.js API |
 |--------|---------|---------|------|-------------|
-| **Best for** | Legacy/broad ecosystem | High-performance APIs | Edge/multi-runtime | Full-stack apps |
-| **Performance** | Baseline | ~2-3x Express | ~3-4x Express | Depends on deployment |
-| **Validation** | Manual (Zod) | Built-in (JSON Schema) | Manual (Zod) | Manual (Zod) |
-| **TypeScript DX** | Moderate | Good (generics) | Excellent (inference) | Good |
-| **Middleware** | Sequential chain | Plugin + hooks | Compose pattern | Edge + wrappers |
-| **Learning curve** | Low | Medium | Low | Medium (framework context) |
-| **Ecosystem** | Largest | Growing | Growing | Next.js ecosystem |
-| **Deployment** | Any Node.js | Any Node.js | Node/Deno/Bun/Edge | Vercel/self-hosted |
+| BEST FOR | Legacy/broad ecosystem | High-performance APIs | Edge/multi-runtime | Full-stack apps |
+| PERFORMANCE | Baseline | ~2-3x Express | ~3-4x Express | Depends on deployment |
+| VALIDATION | Manual (Zod) | Built-in (JSON Schema) | Manual (Zod) | Manual (Zod) |
+| TYPESCRIPT DX | Moderate | Good (generics) | Excellent (inference) | Good |
+| MIDDLEWARE | Sequential chain | Plugin + hooks | Compose pattern | Edge + wrappers |
+| LEARNING CURVE | Low | Medium | Low | Medium (framework context) |
+| ECOSYSTEM | Largest | Growing | Growing | Next.js ecosystem |
+| DEPLOYMENT | Any Node.js | Any Node.js | Node/Deno/Bun/Edge | Vercel/self-hosted |
 
 ### When to Use What
-- **Express**: Existing Express codebase, team familiarity, vast middleware ecosystem needed
-- **Fastify**: New API project needing performance, built-in schema validation, plugin architecture
-- **Hono**: Edge deployment (Cloudflare Workers), multi-runtime support, minimal footprint
-- **Next.js API Routes**: Already using Next.js for frontend, simple API alongside SSR/RSC app
+- EXPRESS: Existing Express codebase, team familiarity, vast middleware ecosystem needed
+- FASTIFY: New API project needing performance, built-in schema validation, plugin architecture
+- HONO: Edge deployment (Cloudflare Workers), multi-runtime support, minimal footprint
+- Next.js API Routes: Already using Next.js for frontend, simple API alongside SSR/RSC app

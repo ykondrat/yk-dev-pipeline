@@ -1,0 +1,31 @@
+name: Validate plugin
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate plugin structure
+        run: node scripts/validate-plugin.js
+
+      - name: Smoke-test the CLI
+        run: |
+          node scripts/devpipe.js state validate --file examples/pipeline-state.example.json
+          node scripts/devpipe.js state validate --file examples/pipeline-state-investigation.example.json
+          node scripts/devpipe.js plan list --file examples/plan.example.md > /dev/null
+          node scripts/summary.js --all --state examples/pipeline-state.example.json --color=never > /dev/null
+          echo '{"agent_type":"dev-pipeline:implementation","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' \
+            | node scripts/git-guard.js | grep -q '"permissionDecision":"deny"'

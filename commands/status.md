@@ -4,43 +4,24 @@ argument-hint: ""
 allowed-tools: Read, Glob, Grep, Bash
 ---
 
-You are producing a **status snapshot** of the current dev-pipeline pipeline run.
+You are producing a STATUS SNAPSHOT of the current dev-pipeline run. Read-only: don't
+invoke any phase agent and don't change any file.
 
 ## What to do
 
-1. **Read `pipeline-state.json`** in the working directory. If missing, tell the user
-   no pipeline is in progress and suggest `/start`.
-
-2. **Validate** the state against
-   [`pipeline-state.schema.json`](../pipeline-state.schema.json). Call out any schema
-   violations (stale fields, invalid enums, `brainstorm`+`investigation` both present).
-
-3. **Render a compact report** (no code changes, no phase work):
-
+1. If pipeline-state.json doesn't exist in the working directory, say no pipeline is in
+   progress and suggest /start. Stop.
+2. Run the summary renderer for every phase:
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/summary.js" --all --color=never
    ```
-   Project: {project_name}
-   Version: {version} ({orchestration_mode})
-   Entry:   {brainstorm | investigation}
-   Phases:  {selected_phases}
-   Current: {current_phase}
-
-   Phase          Status        Outputs                              Notes
-   -------------  ------------  -----------------------------------  ---------------------------------
-   brainstorm     ✅ completed  spec.md
-   planning       ✅ completed  plan.md                              {task_count} tasks / {phase_count} phases
-   implementation 🟡 in-progress src/**, tests/**                    task {current_task}/{task_count}
-   code-review    ⛔ blocked    review.md, fix-plan.md               🔴 {critical} 🟡 {major} 🔵 {minor}
-   testing        ⏸ pending
-   documentation  ⏸ pending
-   ```
-
-4. **Suggest the next step**:
-   - If a `blocked` verdict exists → `/continue` (routes to implementation fix mode).
-   - If `in-progress` phase → `/continue` (resume same agent).
-   - If all done → celebrate, link to final outputs.
-   - If schema invalid → tell the user what to fix.
-
-5. **List artifact paths** produced so far (relative to project root) so the user can
-   open them directly.
-
-Do NOT invoke any phase agent. This command is read-only.
+   Paste its output verbatim inside a fenced code block in your reply. The user can't
+   see Bash output — only what you write. Don't paraphrase or shorten it.
+3. Check the state for problems the renderer doesn't flag and list any you find:
+   brainstorm and investigation both present, a phase completed while files in its
+   outputs are missing, testing completed with test_counts.failing > 0.
+4. SUGGEST THE NEXT STEP in one line:
+   - a blocked phase → /continue (routes to implementation fix / test-fix mode);
+   - an in-progress phase → /continue (resumes it);
+   - everything done → point to the final outputs;
+   - a state problem from step 3 → what to fix.

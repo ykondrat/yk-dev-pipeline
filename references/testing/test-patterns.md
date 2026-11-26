@@ -1,7 +1,7 @@
 # Test Writing Patterns & Standards
 
-> **When to load:** Loaded on demand by the testing agent, and by the implementation agent when writing tests. The mechanics of testing: structure, naming, factories, mocking, assertions, test types, anti-patterns, and special cases.
-> **See also:** [test-driven-development.md](test-driven-development.md) — the discipline/methodology (write the test first, watch it fail). [testing-anti-patterns.md](testing-anti-patterns.md) — red flags to avoid when writing tests and mocks.
+When to load: Loaded on demand by the testing agent, and by the implementation agent when writing tests. The mechanics of testing: structure, naming, factories, mocking, assertions, test types, anti-patterns, and special cases.
+See also: [test-driven-development.md](test-driven-development.md) — the discipline/methodology (write the test first, watch it fail). [testing-anti-patterns.md](testing-anti-patterns.md) — red flags to avoid when writing tests and mocks.
 
 ## Table of Contents
 
@@ -86,7 +86,7 @@ export default defineWorkspace([
 ]);
 ```
 
-### Mocking with `vi`
+### Mocking with vi
 
 ```typescript
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -220,10 +220,10 @@ describe('UserService', () => {
 });
 ```
 
-**`clearAllMocks` vs `resetAllMocks` vs `restoreAllMocks`:**
-- `clearAllMocks` — resets call history, keeps mock implementations
-- `resetAllMocks` — resets call history AND mock implementations (returns `undefined`)
-- `restoreAllMocks` — restores original implementations (for `vi.spyOn` only)
+clearAllMocks vs resetAllMocks vs restoreAllMocks:
+- clearAllMocks — resets call history, keeps mock implementations
+- resetAllMocks — resets call history AND mock implementations (returns undefined)
+- restoreAllMocks — restores original implementations (for vi.spyOn only)
 
 ### Concurrent Tests
 
@@ -242,7 +242,7 @@ describe.concurrent('parallel suite', () => {
 });
 ```
 
-**Warning:** Don't use concurrent tests when tests share mutable state (database, files,
+Warning: Don't use concurrent tests when tests share mutable state (database, files,
 global variables). Use concurrent only for pure/isolated tests.
 
 ### Test Filtering & Organization
@@ -370,7 +370,7 @@ export function buildPost(overrides: Partial<CreatePostInput> = {}): CreatePostI
 }
 ```
 
-**Why factories:** Hard-coded test data is fragile and hard to read. Factories generate
+Why factories: Hard-coded test data is fragile and hard to read. Factories generate
 realistic data with sensible defaults, and overrides make each test's unique conditions
 explicit. If faker is too heavy, use simple inline factories with static defaults.
 
@@ -650,16 +650,16 @@ describe('Performance', () => {
 
 | Anti-Pattern | Problem | Instead |
 |---|---|---|
-| **Test the implementation** | Breaks when refactoring | Test observable behavior |
-| **Assertion-free test** | Never fails, false confidence | Every test needs specific assertions |
-| **God test** | Tests 20 things, hard to debug | One behavior per test |
-| **Sleep in tests** | Slow, flaky | Use fake timers or proper async waiting |
-| **Shared mutable state** | Tests depend on order | Reset state in beforeEach |
-| **Over-mocking** | Tests verify mocks, not code | Mock only external boundaries |
-| **Copy-paste tests** | Duplication, maintenance pain | Use factories and helpers |
-| **Testing framework code** | Zero value | Test YOUR code, not the ORM/framework |
-| **Ignoring/skipping without reason** | Hidden failures | Remove or fix, never `.skip` silently |
-| **Brittle snapshots** | Break on any change, approve blindly | Use specific assertions |
+| TEST THE IMPLEMENTATION | Breaks when refactoring | Test observable behavior |
+| ASSERTION-FREE TEST | Never fails, false confidence | Every test needs specific assertions |
+| GOD TEST | Tests 20 things, hard to debug | One behavior per test |
+| SLEEP IN TESTS | Slow, flaky | Use fake timers or proper async waiting |
+| SHARED MUTABLE STATE | Tests depend on order | Reset state in beforeEach |
+| OVER-MOCKING | Tests verify mocks, not code | Mock only external boundaries |
+| COPY-PASTE TESTS | Duplication, maintenance pain | Use factories and helpers |
+| TESTING FRAMEWORK CODE | Zero value | Test YOUR code, not the ORM/framework |
+| Ignoring/skipping without reason | Hidden failures | Remove or fix, never .skip silently |
+| BRITTLE SNAPSHOTS | Break on any change, approve blindly | Use specific assertions |
 
 ---
 
@@ -668,18 +668,18 @@ describe('Performance', () => {
 ### No Database Available for Integration Tests
 
 Use in-memory alternatives:
-- **SQLite** in-memory for SQL (via Prisma or Drizzle)
-- **mongodb-memory-server** for MongoDB
-- **DynamoDB Local** (Docker) for DynamoDB
-- **ioredis-mock** for Redis
+- SQLITE in-memory for SQL (via Prisma or Drizzle)
+- MONGODB-MEMORY-SERVER for MongoDB
+- DYNAMODB LOCAL (Docker) for DynamoDB
+- IOREDIS-MOCK for Redis
 
 If none available, mock the repository layer and note in test report that integration
 tests are mocked, not real.
 
 ### Frontend Components
 
-If the project has frontend code, use `@testing-library/react` (or Vue/Svelte equivalent)
-with `jsdom` environment. Also read `../implementation/frameworks-frontend.md`
+If the project has frontend code, use @testing-library/react (or Vue/Svelte equivalent)
+with jsdom environment. Also read ../implementation/frameworks-frontend.md
 Section 7 for full framework-specific examples.
 
 #### Vitest Config for Frontend
@@ -736,11 +736,11 @@ describe('SearchInput', () => {
 });
 ```
 
-**Key queries** (in order of preference):
-1. `getByRole` — buttons, inputs, headings, links (best for accessibility)
-2. `getByLabelText` — form fields (tests label association)
-3. `getByText` — non-interactive text content
-4. `getByTestId` — last resort only (not what users see)
+KEY QUERIES (in order of preference):
+1. getByRole — buttons, inputs, headings, links (best for accessibility)
+2. getByLabelText — form fields (tests label association)
+3. getByText — non-interactive text content
+4. getByTestId — last resort only (not what users see)
 
 #### Hook Testing
 
@@ -772,11 +772,11 @@ describe('useCounter', () => {
 
 #### Snapshot Testing Guidance
 
-- **Use sparingly** — Snapshots break on any change and get approved blindly
-- **Good for**: Small, stable UI components (icons, badges, formatted text)
-- **Bad for**: Large components, dynamic content, components under active development
-- **Prefer inline snapshots** over file snapshots (easier to review)
-- **Never**: Snapshot entire pages or complex component trees
+- USE SPARINGLY — Snapshots break on any change and get approved blindly
+- GOOD FOR: Small, stable UI components (icons, badges, formatted text)
+- BAD FOR: Large components, dynamic content, components under active development
+- PREFER INLINE SNAPSHOTS over file snapshots (easier to review)
+- NEVER: Snapshot entire pages or complex component trees
 
 ```typescript
 // ✅ Good — small, stable component
@@ -840,7 +840,7 @@ it('should show error state on 500', async () => {
 });
 ```
 
-**Why MSW over vi.mock**: MSW intercepts at the network layer, so your components use their
+Why MSW over vi.mock: MSW intercepts at the network layer, so your components use their
 real fetch/axios code. Tests are more realistic and less brittle than module-level mocks.
 
 #### Accessibility Testing in Components
@@ -874,11 +874,11 @@ it('should show accessible error messages', async () => {
 
 | Anti-Pattern | Problem | Instead |
 |---|---|---|
-| `container.querySelector('.btn')` | Tied to CSS class, not behavior | `screen.getByRole('button')` |
-| `fireEvent.change(input, ...)` | Doesn't simulate real typing | `userEvent.type(input, ...)` |
+| container.querySelector('.btn') | Tied to CSS class, not behavior | screen.getByRole('button') |
+| fireEvent.change(input, ...) | Doesn't simulate real typing | userEvent.type(input, ...) |
 | Testing state values directly | Implementation detail | Test visible output |
-| Wrapping every assertion in `act()` | Misunderstanding React batching | `userEvent` handles this |
-| `await new Promise(r => setTimeout(r, 500))` | Slow, flaky | `waitFor()` or `findBy*` queries |
+| Wrapping every assertion in act() | Misunderstanding React batching | userEvent handles this |
+| await new Promise(r => setTimeout(r, 500)) | Slow, flaky | waitFor() or findBy* queries |
 | Mocking child components | Over-isolation | Render real children, mock network |
 
 ### Existing Tests

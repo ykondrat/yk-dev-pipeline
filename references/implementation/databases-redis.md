@@ -1,6 +1,6 @@
 # Redis — Caching & Beyond (Index)
 
-> **When to load:** implementation / code-review agent, if the project uses Redis. This file is an index — the content is split into two focused modules; load the one that matches your task instead of this file.
+When to load: implementation / code-review agent, if the project uses Redis. This file is an index — the content is split into two focused modules; load the one that matches your task instead of this file.
 
 Best practices for using Redis in Node.js/TypeScript applications.
 Redis serves many roles: cache, session store, rate limiter, queue, pub/sub, and more.
@@ -14,7 +14,7 @@ data-type selection, caching patterns (cache-aside, write-through, invalidation,
 stampede prevention), session management, security, graceful degradation / circuit breaker,
 and testing.
 
-**Load when:** implementing or reviewing caching, sessions, connection setup, or Redis
+Load when: implementing or reviewing caching, sessions, connection setup, or Redis
 resilience — the default module for most Redis tasks.
 
 ### [databases-redis-advanced.md](databases-redis-advanced.md)
@@ -24,5 +24,5 @@ bucket via Lua), reliable queues and BullMQ, pub/sub and Redis Streams, MULTI/EX
 transactions, Lua scripting, distributed locks, and performance (pipelining, memory
 optimization).
 
-**Load when:** implementing or reviewing rate limiters, job queues, real-time messaging,
+Load when: implementing or reviewing rate limiters, job queues, real-time messaging,
 leaderboards/sorted sets, distributed locks, or Redis throughput optimizations.

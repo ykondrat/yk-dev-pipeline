@@ -2,17 +2,18 @@
 'use strict';
 
 // Ensure the Graphify CLI (`graphify`, PyPI package `graphifyy`) is installed.
-// Graphify runs entirely locally (no DB/server). Its only real prerequisites are
-// Python >= 3.10 and a Python installer — `uv` covers both (it can fetch a
-// compatible Python and install the tool in one step).
+// Graphify runs entirely locally (no DB/server). Its only real prerequisites
+// are Python >= 3.10 and a Python installer — `uv` covers both (it can fetch
+// a compatible Python and install the tool in one step).
 //
 // Usage:
-//   node scripts/ensure-graphify.js            # detect; if missing, plan + confirm + install
+//   node scripts/ensure-graphify.js            # detect; if missing, plan +
+//                                              # confirm + install
 //   node scripts/ensure-graphify.js --check    # detect only, never install
-//   node scripts/ensure-graphify.js --dry-run  # print the install plan, install nothing
-//   node scripts/ensure-graphify.js --yes      # install without the confirm prompt
+//   node scripts/ensure-graphify.js --dry-run  # print the plan only
+//   node scripts/ensure-graphify.js --yes      # install without the prompt
 //   node scripts/ensure-graphify.js --method=uv|pipx|pip
-//   node scripts/ensure-graphify.js --json     # print a machine-readable result line
+//   node scripts/ensure-graphify.js --json     # machine-readable result line
 //
 // Never uses sudo; all installs are user-space (uv tool / pip --user).
 
@@ -23,17 +24,26 @@ const path = require('node:path');
 const { stdout, stdin } = require('node:process');
 const { makeColors, resolveColor } = require('./lib/render');
 
+const PROBE_TIMEOUT_MS = 20000;
+const MIN_PYTHON_MAJOR = 3;
+const MIN_PYTHON_MINOR = 10;
+const PYTHON_BINS = ['python3', 'python'];
+const EXIT_OK = 0;
+const EXIT_FAILED = 1;
+
 const argv = process.argv.slice(2);
-const has = (f) => argv.includes(f);
+const hasFlag = (flag) => argv.includes(flag);
+const methodArg = argv.find((arg) => arg.startsWith('--method=')) || '';
 const opts = {
-  check: has('--check'),
-  dryRun: has('--dry-run'),
-  yes: has('--yes') || has('-y'),
-  json: has('--json'),
-  help: has('--help') || has('-h'),
-  method: (argv.find((a) => a.startsWith('--method=')) || '').split('=')[1] || null,
+  check: hasFlag('--check'),
+  dryRun: hasFlag('--dry-run'),
+  yes: hasFlag('--yes') || hasFlag('-y'),
+  json: hasFlag('--json'),
+  help: hasFlag('--help') || hasFlag('-h'),
+  method: methodArg.split('=')[1] || null,
 };
-const c = makeColors(resolveColor({ argv, env: process.env, isTTY: Boolean(stdout.isTTY) }));
+const isTTY = Boolean(stdout.isTTY);
+const colors = makeColors(resolveColor({ argv, env: process.env, isTTY }));
 
 const HELP = `ensure-graphify — install/verify the Graphify CLI
 
@@ -49,210 +59,292 @@ Options:
   -h, --help           Show this help
 `;
 
-// Build a PATH-augmented env so we can find binaries installed into user bin dirs
-// (uv/pip put console scripts in ~/.local/bin, uv itself in ~/.local/bin or ~/.cargo/bin).
-const userBins = [
+// PATH-augmented env so binaries installed into user bin dirs are found
+// (uv/pip put console scripts in ~/.local/bin, uv itself in ~/.local/bin or
+// ~/.cargo/bin).
+const USER_BINS = [
   path.join(os.homedir(), '.local', 'bin'),
   path.join(os.homedir(), '.cargo', 'bin'),
 ];
 const env = {
   ...process.env,
-  PATH: [...userBins, process.env.PATH || ''].join(path.delimiter),
+  PATH: [...USER_BINS, process.env.PATH || ''].join(path.delimiter),
 };
 
-// Run a command for its output (no streaming). Returns {ok, out, code}.
+// Run a command for its output (no streaming). Returns { ok, out, code }.
+// A throw from spawnSync is reported as a failed probe ({ ok: false }) — the
+// caller only needs to know the tool is unusable.
 const probe = (cmd, args = []) => {
+  const spawnOptions = { encoding: 'utf8', env, timeout: PROBE_TIMEOUT_MS };
   try {
-    const r = spawnSync(cmd, args, { encoding: 'utf8', env, timeout: 20000 });
-    const out = `${r.stdout || ''}${r.stderr || ''}`.trim();
-    return { ok: r.status === 0, out, code: r.status };
-  } catch {
+    const result = spawnSync(cmd, args, spawnOptions);
+    const out = `${result.stdout || ''}${result.stderr || ''}`.trim();
+    return { ok: result.status === 0, out, code: result.status };
+  } catch (error) {
     return { ok: false, out: '', code: null };
   }
 };
 
 const detectGraphify = () => {
-  const r = probe('graphify', ['--version']);
-  if (!r.ok) return { found: false, version: null };
-  const m = r.out.match(/\d+\.\d+(\.\d+)?/);
-  return { found: true, version: m ? m[0] : r.out };
+  const result = probe('graphify', ['--version']);
+  if (!result.ok) return { found: false, version: null };
+  const match = result.out.match(/\d+\.\d+(\.\d+)?/);
+  return { found: true, version: match ? match[0] : result.out };
 };
 
-const pythonOk = () => {
-  for (const py of ['python3', 'python']) {
-    const r = probe(py, ['--version']);
-    const m = r.ok && r.out.match(/Python\s+(\d+)\.(\d+)/i);
-    if (m) {
-      const major = Number(m[1]);
-      const minor = Number(m[2]);
-      const ok = major > 3 || (major === 3 && minor >= 10);
-      return { bin: py, version: `${m[1]}.${m[2]}`, ok };
+const isSupportedPython = (major, minor) =>
+  major > MIN_PYTHON_MAJOR ||
+  (major === MIN_PYTHON_MAJOR && minor >= MIN_PYTHON_MINOR);
+
+const detectPython = () => {
+  for (const bin of PYTHON_BINS) {
+    const result = probe(bin, ['--version']);
+    const match = result.ok ? result.out.match(/Python\s+(\d+)\.(\d+)/i) : null;
+    if (match) {
+      const isOk = isSupportedPython(Number(match[1]), Number(match[2]));
+      return { bin, version: `${match[1]}.${match[2]}`, ok: isOk };
     }
   }
   return { bin: null, version: null, ok: false };
 };
 
-// Decide how to install. Returns { method, label, commands: [shell strings], reason } | null.
-const choosePlan = (probes) => {
-  const { uv, pipx, py, curl } = probes;
-  const force = opts.method;
+const probePrerequisites = () => ({
+  uv: probe('uv', ['--version']).ok,
+  pipx: probe('pipx', ['--version']).ok,
+  curl: probe('curl', ['--version']).ok,
+  py: detectPython(),
+});
 
-  if ((force === 'uv' || (!force && uv)) && uv) {
-    return { method: 'uv', label: 'uv (present)', commands: ['uv tool install graphifyy'] };
+const UV_INSTALL_URL = 'https://astral.sh/uv/install.sh';
+
+const makePlan = (method, label, commands, reason = null) =>
+  ({ method, label, commands, reason });
+
+// Decide how to install. `forcedMethod` (from --method) restricts the
+// choice; returns a plan or null when nothing applicable is available.
+const choosePlan = (probes, forcedMethod) => {
+  const { uv, pipx, py, curl } = probes;
+  const allows = (method) => !forcedMethod || forcedMethod === method;
+  const canBootstrapUv = curl && os.platform() !== 'win32';
+  if (allows('uv') && uv) {
+    return makePlan('uv', 'uv (present)', ['uv tool install graphifyy']);
   }
-  if ((force === 'uv' || !force) && !uv && curl && os.platform() !== 'win32') {
-    return {
-      method: 'uv',
-      label: 'install uv, then uv tool install',
-      commands: [
-        'curl -LsSf https://astral.sh/uv/install.sh | sh',
-        'uv tool install graphifyy',
-      ],
-      reason: 'uv will fetch a compatible Python if none is present.',
-    };
+  if (allows('uv') && !uv && canBootstrapUv) {
+    const commands = [
+      `curl -LsSf ${UV_INSTALL_URL} | sh`,
+      'uv tool install graphifyy',
+    ];
+    const reason = 'uv will fetch a compatible Python if none is present.';
+    return makePlan('uv', 'install uv, then uv tool install', commands, reason);
   }
-  if ((force === 'pipx' || !force) && pipx && py.ok) {
-    return { method: 'pipx', label: 'pipx', commands: ['pipx install graphifyy'] };
+  if (allows('pipx') && pipx && py.ok) {
+    return makePlan('pipx', 'pipx', ['pipx install graphifyy']);
   }
-  if ((force === 'pip' || !force) && py.ok) {
-    return {
-      method: 'pip',
-      label: 'pip --user',
-      commands: [`${py.bin} -m pip install --user graphifyy`],
-    };
+  if (allows('pip') && py.ok) {
+    const commands = [`${py.bin} -m pip install --user graphifyy`];
+    return makePlan('pip', 'pip --user', commands);
   }
   return null;
 };
 
-const line = (s) => stdout.write(s + '\n');
+const line = (text) => stdout.write(text + '\n');
+
 const finish = (result, exitCode) => {
   if (opts.json) line(JSON.stringify(result));
   process.exit(exitCode);
 };
 
 const runShell = (cmd) => {
-  line(`\n  ${c.gray('$')} ${c.bold(cmd)}`);
-  const r = spawnSync('sh', ['-c', cmd], { stdio: 'inherit', env });
-  return r.status === 0;
+  line(`\n  ${colors.gray('$')} ${colors.bold(cmd)}`);
+  const result = spawnSync('sh', ['-c', cmd], { stdio: 'inherit', env });
+  return result.status === 0;
 };
 
 const confirm = (question) =>
   new Promise((resolve) => {
     const rl = readline.createInterface({ input: stdin, output: stdout });
-    rl.question(question, (a) => {
+    rl.question(question, (answer) => {
       rl.close();
-      resolve(/^y(es)?$/i.test((a || '').trim()));
+      resolve(/^y(es)?$/i.test((answer || '').trim()));
     });
   });
+
+const presence = (isPresent) =>
+  (isPresent ? colors.green('present') : colors.gray('missing'));
+
+const pythonStatus = (py) => {
+  if (py.ok) return colors.green(py.version + ' (>=3.10)');
+  return colors.yellow((py.version || 'missing') + ' (need >=3.10)');
+};
+
+const printPrerequisites = (probes) => {
+  line('');
+  line(`  ${colors.gray('Prerequisites')}`);
+  line(`    uv       ${presence(probes.uv)}`);
+  line(`    python   ${pythonStatus(probes.py)}`);
+  line(`    pipx     ${presence(probes.pipx)}`);
+};
+
+const printManualInstall = () => {
+  line('');
+  if (os.platform() === 'win32') {
+    const winCross = colors.red('✗');
+    line(`  ${winCross} Automatic install is not supported on Windows here.`);
+    line('  Install uv, then Graphify, in PowerShell:');
+    line(`    ${colors.cyan('irm https://astral.sh/uv/install.ps1 | iex')}`);
+    line(`    ${colors.cyan('uv tool install graphifyy')}`);
+  } else {
+    const cross = colors.red('✗');
+    line(
+      `  ${cross} Cannot install automatically: need Python >=3.10 or curl+uv.`,
+    );
+    line(
+      '  Install Python 3.10+ (or uv), then run:  ' +
+        colors.cyan('uv tool install graphifyy'),
+    );
+  }
+  line('');
+};
+
+const printPlan = (plan) => {
+  const reason = plan.reason ? colors.dim('  — ' + plan.reason) : '';
+  line('');
+  line(`  ${colors.gray('Plan')}  ${colors.bold(plan.label)}${reason}`);
+  for (const cmd of plan.commands) line(`    ${colors.gray('$')} ${cmd}`);
+  line(`  ${colors.dim('User-space install only — no sudo.')}`);
+};
+
+const printRefusal = () => {
+  line(
+    `\n  ${colors.yellow('Refusing to install without confirmation.')} ` +
+      `Re-run with ${colors.cyan('--yes')} ` +
+      '(or run it in an interactive terminal).\n',
+  );
+};
+
+// --yes skips the prompt; a non-interactive stdin refuses rather than
+// installing unattended.
+const isInstallConfirmed = async () => {
+  if (opts.yes) return true;
+  if (!stdin.isTTY) {
+    printRefusal();
+    return false;
+  }
+  const question = `\n  ${colors.cyan('Proceed with install?')} [y/N] `;
+  const isAccepted = await confirm(question);
+  if (!isAccepted) line(`\n  ${colors.dim('Cancelled.')}\n`);
+  return isAccepted;
+};
+
+// Runs every plan step; returns the failed command, or null on success.
+const runPlan = (plan) => {
+  for (const cmd of plan.commands) {
+    if (!runShell(cmd)) return cmd;
+  }
+  return null;
+};
+
+const printInstalled = (version) => {
+  const label = colors.dim('graphify ' + version);
+  line(`  ${colors.green('✅ installed')}  ${label}`);
+};
+
+const printTryHint = () => {
+  const update = colors.cyan('graphify update .');
+  const query = colors.cyan('graphify query "..."');
+  const tryLabel = colors.dim('Try:');
+  line(`  ${tryLabel} ${update}  ${colors.dim('then')} ${query}\n`);
+};
+
+const printPathHint = () => {
+  const toolDir = probe('uv', ['tool', 'dir']).out;
+  const near = toolDir ? ` (near ${colors.dim(toolDir)})` : '';
+  const warning = '⚠ installed, but `graphify` is not on your PATH.';
+  line(`  ${colors.yellow(warning)}`);
+  line(`  Add the tool bin dir to PATH${near}, e.g.:`);
+  line(`    ${colors.cyan('export PATH="$HOME/.local/bin:$PATH"')}`);
+  const uvRun = colors.cyan('uv tool run graphifyy graphify --version');
+  line(`  Or run via uv:  ${uvRun}\n`);
+};
+
+const verifyInstall = (plan) => {
+  const after = detectGraphify();
+  const method = plan.method;
+  line('');
+  if (after.found) {
+    printInstalled(after.version);
+    printTryHint();
+    return finish({ installed: true, version: after.version, method }, EXIT_OK);
+  }
+  printPathHint();
+  return finish({ installed: true, onPath: false, method }, EXIT_OK);
+};
+
+const installWithPlan = async (plan) => {
+  const { method, commands } = plan;
+  printPlan(plan);
+  if (opts.dryRun) {
+    line(`\n  ${colors.dim('--dry-run: nothing installed.')}\n`);
+    return finish({ installed: false, planned: method, commands }, EXIT_OK);
+  }
+  if (!(await isInstallConfirmed())) {
+    const result = { installed: false, planned: method, confirmed: false };
+    return finish(result, EXIT_FAILED);
+  }
+  const failedStep = runPlan(plan);
+  if (failedStep) {
+    line(`\n  ${colors.red('✗ install step failed:')} ${failedStep}\n`);
+    const result = { installed: false, method, failedStep };
+    return finish(result, EXIT_FAILED);
+  }
+  return verifyInstall(plan);
+};
+
+const notInstalledResult = (probes) =>
+  ({ installed: false, version: null, method: null, prerequisites: probes });
+
+const printHeader = () => {
+  const title = colors.bold('Graphify');
+  line('');
+  line(`  ${colors.cyan('◆')} ${title} — code knowledge-graph CLI`);
+};
+
+const finishAlreadyInstalled = (version) => {
+  printInstalled(version);
+  line('');
+  return finish({ installed: true, version, method: 'present' }, EXIT_OK);
+};
+
+const printNotFound = () => {
+  const detail = colors.dim('(graphify --version failed)');
+  line(`  ${colors.yellow('◇ not found')}  ${detail}`);
+};
 
 const main = async () => {
   if (opts.help) {
     stdout.write(HELP);
     return;
   }
-
-  line('');
-  line(`  ${c.cyan('◆')} ${c.bold('Graphify')} — code knowledge-graph CLI`);
-
-  // 1. Already installed?
-  const g = detectGraphify();
-  if (g.found) {
-    line(`  ${c.green('✅ installed')}  ${c.dim('graphify ' + g.version)}\n`);
-    return finish({ installed: true, version: g.version, method: 'present' }, 0);
-  }
-  line(`  ${c.yellow('◇ not found')}  ${c.dim('(graphify --version failed)')}`);
-
-  // 2. Probe prerequisites.
-  const probes = {
-    uv: probe('uv', ['--version']).ok,
-    pipx: probe('pipx', ['--version']).ok,
-    curl: probe('curl', ['--version']).ok,
-    py: pythonOk(),
-  };
-  line('');
-  line(`  ${c.gray('Prerequisites')}`);
-  line(`    uv       ${probes.uv ? c.green('present') : c.gray('missing')}`);
-  line(
-    `    python   ${probes.py.ok ? c.green(probes.py.version + ' (>=3.10)') : c.yellow((probes.py.version || 'missing') + ' (need >=3.10)')}`,
-  );
-  line(`    pipx     ${probes.pipx ? c.green('present') : c.gray('missing')}`);
-
+  printHeader();
+  const graphify = detectGraphify();
+  if (graphify.found) return finishAlreadyInstalled(graphify.version);
+  printNotFound();
+  const probes = probePrerequisites();
+  printPrerequisites(probes);
   if (opts.check) {
-    line(`\n  ${c.dim('--check: detection only, nothing installed.')}\n`);
-    return finish({ installed: false, version: null, method: null, prerequisites: probes }, 1);
+    line(`\n  ${colors.dim('--check: detection only, nothing installed.')}\n`);
+    return finish(notInstalledResult(probes), EXIT_FAILED);
   }
-
-  // 3. Choose an install method.
-  const plan = choosePlan(probes);
+  const plan = choosePlan(probes, opts.method);
   if (!plan) {
-    line('');
-    if (os.platform() === 'win32') {
-      line(`  ${c.red('✗')} Automatic install is not supported on Windows here.`);
-      line(`  Install uv, then Graphify, in PowerShell:`);
-      line(`    ${c.cyan('irm https://astral.sh/uv/install.ps1 | iex')}`);
-      line(`    ${c.cyan('uv tool install graphifyy')}`);
-    } else {
-      line(`  ${c.red('✗')} Cannot install automatically: need Python >=3.10 or curl+uv.`);
-      line(`  Install Python 3.10+ (or uv), then run:  ${c.cyan('uv tool install graphifyy')}`);
-    }
-    line('');
-    return finish({ installed: false, version: null, method: null, prerequisites: probes }, 1);
+    printManualInstall();
+    return finish(notInstalledResult(probes), EXIT_FAILED);
   }
-
-  // 4. Present the plan + confirm.
-  line('');
-  line(`  ${c.gray('Plan')}  ${c.bold(plan.label)}${plan.reason ? c.dim('  — ' + plan.reason) : ''}`);
-  plan.commands.forEach((cmd) => line(`    ${c.gray('$')} ${cmd}`));
-  line(`  ${c.dim('User-space install only — no sudo.')}`);
-
-  if (opts.dryRun) {
-    line(`\n  ${c.dim('--dry-run: nothing installed.')}\n`);
-    return finish({ installed: false, planned: plan.method, commands: plan.commands }, 0);
-  }
-
-  let go = opts.yes;
-  if (!go) {
-    if (stdin.isTTY) {
-      go = await confirm(`\n  ${c.cyan('Proceed with install?')} [y/N] `);
-    } else {
-      line(
-        `\n  ${c.yellow('Refusing to install without confirmation.')} Re-run with ${c.cyan('--yes')} ` +
-          `(or run it in an interactive terminal).\n`,
-      );
-      return finish({ installed: false, planned: plan.method, confirmed: false }, 1);
-    }
-  }
-  if (!go) {
-    line(`\n  ${c.dim('Cancelled.')}\n`);
-    return finish({ installed: false, planned: plan.method, confirmed: false }, 1);
-  }
-
-  // 5. Execute.
-  for (const cmd of plan.commands) {
-    if (!runShell(cmd)) {
-      line(`\n  ${c.red('✗ install step failed:')} ${cmd}\n`);
-      return finish({ installed: false, method: plan.method, failedStep: cmd }, 1);
-    }
-  }
-
-  // 6. Post-verify.
-  const after = detectGraphify();
-  line('');
-  if (after.found) {
-    line(`  ${c.green('✅ installed')}  ${c.dim('graphify ' + after.version)}`);
-    line(`  ${c.dim('Try:')} ${c.cyan('graphify .')}  ${c.dim('then')} ${c.cyan('graphify query "..."')}\n`);
-    return finish({ installed: true, version: after.version, method: plan.method }, 0);
-  }
-  // Installed but not on PATH.
-  const toolDir = probe('uv', ['tool', 'dir']).out;
-  line(`  ${c.yellow('⚠ installed, but `graphify` is not on your PATH.')}`);
-  line(`  Add the tool bin dir to PATH${toolDir ? ` (near ${c.dim(toolDir)})` : ''}, e.g.:`);
-  line(`    ${c.cyan('export PATH="$HOME/.local/bin:$PATH"')}`);
-  line(`  Or run via uv:  ${c.cyan('uv tool run graphifyy graphify --version')}\n`);
-  return finish({ installed: true, onPath: false, method: plan.method }, 0);
+  return installWithPlan(plan);
 };
 
 main().catch((error) => {
-  process.stderr.write(`ensure-graphify failed: ${error && error.message ? error.message : error}\n`);
-  process.exit(1);
+  const message = error && error.message ? error.message : error;
+  process.stderr.write(`ensure-graphify failed: ${message}\n`);
+  process.exit(EXIT_FAILED);
 });

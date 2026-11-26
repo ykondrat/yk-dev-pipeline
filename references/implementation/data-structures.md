@@ -1,6 +1,6 @@
 # Data Structures (JavaScript)
 
-> **When to load:** Loaded by the implementation agent for non-trivial data handling or performance-sensitive tasks — choosing the right built-in or implementing custom structures.
+When to load: Loaded by the implementation agent for non-trivial data handling or performance-sensitive tasks — choosing the right built-in or implementing custom structures.
 
 Reference for choosing and implementing data structures in JS/TS. Load this for
 performance-sensitive or data-structure-heavy work — selecting the right built-in
@@ -20,10 +20,10 @@ performance-sensitive or data-structure-heavy work — selecting the right built
 
 ## Map vs Object, Set vs Array
 
-- Prefer **Map** when keys are non-string (numbers, objects), when you add/remove entries often, when you need `.size`
-- Prefer **Object** when keys are string/symbol, the shape is static and known at creation, or you need JSON serialization
-- Prefer **Set** when uniqueness matters or you need fast `.has()` lookups
-- Prefer **Array** when order and duplicates matter; when have fixed size array; need index access
+- Prefer MAP when keys are non-string (numbers, objects), when you add/remove entries often, when you need .size
+- Prefer OBJECT when keys are string/symbol, the shape is static and known at creation, or you need JSON serialization
+- Prefer SET when uniqueness matters or you need fast .has() lookups
+- Prefer ARRAY when order and duplicates matter; when have fixed size array; need index access
 
 ## Linked List
 
@@ -76,7 +76,7 @@ class Queue {
 }
 ```
 
-V8-optimized queue uses unrolled linked nodes with fixed-size buffers to avoid `shift()` O(n) cost:
+V8-optimized queue uses unrolled linked nodes with fixed-size buffers to avoid shift() O(n) cost:
 
 ```javascript
 class Node {

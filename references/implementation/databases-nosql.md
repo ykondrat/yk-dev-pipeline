@@ -1,6 +1,6 @@
 # NoSQL Databases — MongoDB & DynamoDB
 
-> **When to load:** Loaded by the implementation agent when the project uses MongoDB or DynamoDB.
+When to load: Loaded by the implementation agent when the project uses MongoDB or DynamoDB.
 
 Best practices for working with document and key-value databases in Node.js/TypeScript.
 Covers both ODM/ORM (Mongoose, Dynamoose) and raw driver (mongodb, @aws-sdk/client-dynamodb) patterns.
@@ -67,10 +67,10 @@ async function closeMongo(): Promise<void> {
 }
 ```
 
-**Why `w: 'majority'`:** Without it, MongoDB acknowledges writes after writing to the
-primary only. If the primary crashes before replicating, data is lost. `majority` waits
+Why w: 'majority': Without it, MongoDB acknowledges writes after writing to the
+primary only. If the primary crashes before replicating, data is lost. majority waits
 until a majority of replica set members confirm the write, ensuring durability.
-`retryWrites` handles transient network blips automatically.
+retryWrites handles transient network blips automatically.
 
 ### MongoDB — Mongoose (ODM)
 
@@ -139,8 +139,8 @@ const dynamodb = DynamoDBDocumentClient.from(baseClient, {
 export { dynamodb };
 ```
 
-**Why DynamoDB Document Client:** The base DynamoDB client requires you to manually
-specify type descriptors (`{ S: 'string' }`, `{ N: '123' }`). The Document Client
+Why DynamoDB Document Client: The base DynamoDB client requires you to manually
+specify type descriptors ({ S: 'string' }, { N: '123' }). The Document Client
 handles marshalling/unmarshalling automatically, letting you work with plain JavaScript
 objects. Always use the Document Client.
 
@@ -287,9 +287,9 @@ const keys = {
 };
 ```
 
-**Why single table design:** DynamoDB doesn't support JOINs. If related data is in
+Why single table design: DynamoDB doesn't support JOINs. If related data is in
 separate tables, fetching it requires multiple requests. Single table design co-locates
-related data on the same partition key, enabling a single `Query` to fetch a user and
+related data on the same partition key, enabling a single Query to fetch a user and
 all their posts. The trade-off is that the data model is harder to understand — but
 the performance and cost benefits are substantial.
 
@@ -420,9 +420,9 @@ const users = await UserModel.find({ role: 'admin' })
 // Returns plain objects — 2-5x faster for read-only operations
 ```
 
-**Why lean:** Mongoose documents are heavy objects with change tracking, validation methods,
+Why lean: Mongoose documents are heavy objects with change tracking, validation methods,
 and prototype chains. For read-only queries (API responses, reports, exports), this overhead
-is wasted. `.lean()` returns plain objects, significantly reducing memory and CPU usage.
+is wasted. .lean() returns plain objects, significantly reducing memory and CPU usage.
 
 ### DynamoDB — Query vs Scan
 
@@ -444,7 +444,7 @@ const result = await dynamodb.send(new ScanCommand({
 }));
 ```
 
-**Why never Scan in production:** DynamoDB charges per read capacity unit consumed. A Scan
+Why never Scan in production: DynamoDB charges per read capacity unit consumed. A Scan
 reads every item in the table (consuming RCU for each), then filters client-side. For a
 table with 1M items, a Scan reads all 1M even if only 10 match your filter. A Query with
 the right key structure reads exactly the items you need.
@@ -561,7 +561,7 @@ await dynamodb.send(new PutCommand({
 }));
 ```
 
-**DynamoDB indexing rules:**
+DynamoDB indexing rules:
 - Design GSIs for your access patterns BEFORE writing code
 - Max 20 GSIs per table (soft limit)
 - GSI writes consume additional WCU — don't create GSIs you don't need
@@ -614,9 +614,9 @@ async function transferCredits(fromId: string, toId: string, amount: number) {
 }
 ```
 
-**When NOT to use MongoDB transactions:** If you can model the operation as a single
+When NOT to use MongoDB transactions: If you can model the operation as a single
 document update, do that instead. MongoDB atomic operations on a single document
-(`$inc`, `$push`, `$set`) are faster and simpler than transactions. Transactions add
+($inc, $push, $set) are faster and simpler than transactions. Transactions add
 latency and lock overhead. Use them only when you truly need multi-document atomicity.
 
 ### DynamoDB Transactions
@@ -771,10 +771,10 @@ async function migrateUsersToV2(): Promise<void> {
 
 DynamoDB doesn't have ALTER TABLE. Schema changes happen at the application level:
 
-- **Adding fields:** Just start writing them — existing items won't have them, handle `undefined`
-- **Renaming fields:** Write both old and new field, then stop writing old field after all readers updated
-- **Adding a GSI:** Can be done live, but takes time to backfill — plan for it
-- **Changing key structure:** Requires creating a new table and migrating data
+- Adding fields: Just start writing them — existing items won't have them, handle undefined
+- Renaming fields: Write both old and new field, then stop writing old field after all readers updated
+- Adding a GSI: Can be done live, but takes time to backfill — plan for it
+- Changing key structure: Requires creating a new table and migrating data
 
 ---
 

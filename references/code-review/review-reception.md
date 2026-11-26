@@ -1,7 +1,7 @@
 # Code Review Reception
 
-> **When to load:** Loaded by the code-review agent (`agents/code-review.md`) when handling feedback ON a review it produced. ROLE: HOW to receive review feedback — verify claims against the codebase, push back with technical reasoning when the feedback is wrong, no performative agreement.
-> **See also:** [reviewer-guidelines.md](reviewer-guidelines.md) — HOW to review (senior-reviewer method: calibration, read-only git-range review, verdict). [requesting-review.md](requesting-review.md) — HOW to dispatch a reviewer subagent (the requester side). [review-checklists.md](review-checklists.md) — WHAT to check (the 18 review areas, severity guidance).
+When to load: Loaded by the code-review agent (agents/code-review.md) when handling feedback ON a review it produced. ROLE: HOW to receive review feedback — verify claims against the codebase, push back with technical reasoning when the feedback is wrong, no performative agreement.
+See also: [reviewer-guidelines.md](reviewer-guidelines.md) — HOW to review (senior-reviewer method: calibration, read-only git-range review, verdict). [requesting-review.md](requesting-review.md) — HOW to dispatch a reviewer subagent (the requester side). [review-checklists.md](review-checklists.md) — WHAT to check (the 18 review areas, severity guidance).
 
 ## Table of Contents
 
@@ -24,7 +24,7 @@
 
 Code review requires technical evaluation, not emotional performance.
 
-**Core principle:** Verify before implementing. Ask before assuming. Technical correctness over social comfort.
+Core principle: Verify before implementing. Ask before assuming. Technical correctness over social comfort.
 
 ## The Response Pattern
 
@@ -41,12 +41,12 @@ WHEN receiving code review feedback:
 
 ## Forbidden Responses
 
-**NEVER:**
+NEVER:
 - "You're absolutely right!" (explicit instruction-file violation)
 - "Great point!" / "Excellent feedback!" (performative)
 - "Let me implement that now" (before verification)
 
-**INSTEAD:**
+INSTEAD:
 - Restate the technical requirement
 - Ask clarifying questions
 - Push back with technical reasoning if wrong
@@ -62,7 +62,7 @@ IF any item is unclear:
 WHY: Items may be related. Partial understanding = wrong implementation.
 ```
 
-**Example:**
+Example:
 ```
 your human partner: "Fix 1-6"
 You understand 1,2,3,6. Unclear on 4,5.
@@ -74,10 +74,10 @@ You understand 1,2,3,6. Unclear on 4,5.
 ## Source-Specific Handling
 
 ### From your human partner
-- **Trusted** - implement after understanding
-- **Still ask** if scope unclear
-- **No performative agreement**
-- **Skip to action** or technical acknowledgment
+- TRUSTED - implement after understanding
+- STILL ASK if scope unclear
+- NO PERFORMATIVE AGREEMENT
+- SKIP TO ACTION or technical acknowledgment
 
 ### From External Reviewers
 ```
@@ -98,7 +98,7 @@ IF conflicts with your human partner's prior decisions:
   Stop and discuss with your human partner first
 ```
 
-**your human partner's rule:** "External feedback - be skeptical, but check carefully"
+your human partner's rule: "External feedback - be skeptical, but check carefully"
 
 ## YAGNI Check for "Professional" Features
 
@@ -110,7 +110,7 @@ IF reviewer suggests "implementing properly":
   IF used: Then implement properly
 ```
 
-**your human partner's rule:** "You and reviewer both report to me. If we don't need this feature, don't add it."
+your human partner's rule: "You and reviewer both report to me. If we don't need this feature, don't add it."
 
 ## Implementation Order
 
@@ -135,13 +135,13 @@ Push back when:
 - Legacy/compatibility reasons exist
 - Conflicts with your human partner's architectural decisions
 
-**How to push back:**
+How to push back:
 - Use technical reasoning, not defensiveness
 - Ask specific questions
 - Reference working tests/code
 - Involve your human partner if architectural
 
-**If you're uncomfortable pushing back out loud:** Name that tension, then tell your partner about the issue you've seen. They'll appreciate your honesty.
+If you're uncomfortable pushing back out loud: Name that tension, then tell your partner about the issue you've seen. They'll appreciate your honesty.
 
 ## Acknowledging Correct Feedback
 
@@ -158,9 +158,9 @@ When feedback IS correct:
 ❌ ANY gratitude expression
 ```
 
-**Why no thanks:** Actions speak. Just fix it. The code itself shows you heard the feedback.
+Why no thanks: Actions speak. Just fix it. The code itself shows you heard the feedback.
 
-**If you catch yourself about to write "Thanks":** DELETE IT. State the fix instead.
+If you catch yourself about to write "Thanks": DELETE IT. State the fix instead.
 
 ## Gracefully Correcting Your Pushback
 
@@ -190,25 +190,25 @@ State the correction factually and move on.
 
 ## Real Examples
 
-**Performative Agreement (Bad):**
+Performative Agreement (Bad):
 ```
 Reviewer: "Remove legacy code"
 ❌ "You're absolutely right! Let me remove that..."
 ```
 
-**Technical Verification (Good):**
+Technical Verification (Good):
 ```
 Reviewer: "Remove legacy code"
 ✅ "Checking... build target is 10.15+, this API needs 13+. Need legacy for backward compat. Current impl has wrong bundle ID - fix it or drop pre-13 support?"
 ```
 
-**YAGNI (Good):**
+YAGNI (Good):
 ```
 Reviewer: "Implement proper metrics tracking with database, date filters, CSV export"
 ✅ "Grepped codebase - nothing calls this endpoint. Remove it (YAGNI)? Or is there usage I'm missing?"
 ```
 
-**Unclear Item (Good):**
+Unclear Item (Good):
 ```
 your human partner: "Fix items 1-6"
 You understand 1,2,3,6. Unclear on 4,5.
@@ -217,11 +217,11 @@ You understand 1,2,3,6. Unclear on 4,5.
 
 ## GitHub Thread Replies
 
-When replying to inline review comments on GitHub, reply in the comment thread (`gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies`), not as a top-level PR comment.
+When replying to inline review comments on GitHub, reply in the comment thread (gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies), not as a top-level PR comment.
 
 ## The Bottom Line
 
-**External feedback = suggestions to evaluate, not orders to follow.**
+External feedback = suggestions to evaluate, not orders to follow.
 
 Verify. Question. Then implement.
 

@@ -1,7 +1,7 @@
 # SQL Databases — Core Patterns
 
-> **When to load:** Load in the implementation agent for everyday relational-database work — designing schemas, wiring up connection pools, writing queries with ORMs (Prisma, Drizzle) or raw drivers (pg, mysql2), transactions, and DB testing. Also useful to the code-review agent when reviewing data-access code for SQL injection and transaction correctness.
-> **See also:** [databases-sql-performance.md](databases-sql-performance.md) — query optimization, N+1, indexing, migrations, retries, and scaling.
+When to load: Load in the implementation agent for everyday relational-database work — designing schemas, wiring up connection pools, writing queries with ORMs (Prisma, Drizzle) or raw drivers (pg, mysql2), transactions, and DB testing. Also useful to the code-review agent when reviewing data-access code for SQL injection and transaction correctness.
+See also: [databases-sql-performance.md](databases-sql-performance.md) — query optimization, N+1, indexing, migrations, retries, and scaling.
 
 ## Table of Contents
 
@@ -83,10 +83,10 @@ async function getUserSimple(id: string): Promise<User | null> {
 }
 ```
 
-**Why these pool settings:** `min: 2` keeps connections warm for instant use. `max: 20`
-prevents overwhelming the database (PostgreSQL's default `max_connections` is 100 — if
-you have 5 app instances, each with max 20, that's the limit). `idleTimeoutMillis` reclaims
-unused connections. `statement_timeout` prevents a single bad query from holding a connection
+Why these pool settings: min: 2 keeps connections warm for instant use. max: 20
+prevents overwhelming the database (PostgreSQL's default max_connections is 100 — if
+you have 5 app instances, each with max 20, that's the limit). idleTimeoutMillis reclaims
+unused connections. statement_timeout prevents a single bad query from holding a connection
 forever.
 
 ### Raw Driver — mysql2 (MySQL)
@@ -122,10 +122,10 @@ async function getUser(id: string): Promise<User | null> {
 }
 ```
 
-**MySQL vs PostgreSQL note:** MySQL uses `?` for parameter placeholders (positional),
-PostgreSQL uses `$1, $2, ...` (numbered). MySQL's `execute()` uses prepared statements
-(more efficient for repeated queries) while `query()` does string interpolation.
-Always prefer `execute()`.
+MySQL vs PostgreSQL note: MySQL uses ? for parameter placeholders (positional),
+PostgreSQL uses $1, $2, ... (numbered). MySQL's execute() uses prepared statements
+(more efficient for repeated queries) while query() does string interpolation.
+Always prefer execute().
 
 ### ORM — Prisma
 
@@ -172,8 +172,8 @@ async function disconnectDatabase(): Promise<void> {
 // postgresql://user:pass@host:5432/db?connection_limit=20&pool_timeout=30
 ```
 
-**Why Prisma singleton:** Prisma manages its own connection pool internally. Creating
-multiple `PrismaClient` instances creates multiple pools, wasting connections. The
+Why Prisma singleton: Prisma manages its own connection pool internally. Creating
+multiple PrismaClient instances creates multiple pools, wasting connections. The
 singleton pattern ensures one client (and one pool) per process.
 
 ### ORM — Drizzle
@@ -203,7 +203,7 @@ async function getUser(id: string) {
 }
 ```
 
-**Drizzle vs Prisma:** Drizzle is SQL-first — it generates SQL that looks like what you'd
+Drizzle vs Prisma: Drizzle is SQL-first — it generates SQL that looks like what you'd
 write by hand, with full TypeScript inference from your schema. Prisma is more abstracted —
 it has its own query language and generates SQL behind the scenes. Drizzle gives you more
 control and generates more efficient queries; Prisma has better tooling (migrations, studio)
@@ -215,14 +215,14 @@ and a gentler learning curve.
 
 ### Core Principles
 
-**Normalize first, denormalize for performance.** Start with a properly normalized schema
+Normalize first, denormalize for performance. Start with a properly normalized schema
 (3NF). Only denormalize when you have measured performance data showing a join is too slow.
 Premature denormalization leads to data inconsistency.
 
-**Every table needs:**
+Every table needs:
 - A primary key (prefer UUID or ULID over auto-increment for distributed systems)
-- `created_at` timestamp (when was this row created)
-- `updated_at` timestamp (when was it last modified)
+- created_at timestamp (when was this row created)
+- updated_at timestamp (when was it last modified)
 - Indexes on foreign keys and frequently queried columns
 
 ### Prisma Schema Example
@@ -358,7 +358,7 @@ import { v7 as uuidv7 } from 'uuid';
 const id = uuidv7(); // "018f3e1e-5b3a-7b3a-8b3a-1b3a5b3a7b3a"
 ```
 
-**Why time-ordered IDs:** Random UUIDs (v4) fragment b-tree indexes because inserts land
+Why time-ordered IDs: Random UUIDs (v4) fragment b-tree indexes because inserts land
 at random positions. Time-ordered IDs (ULID, UUID v7, CUID2) insert sequentially,
 keeping the index efficient and improving write performance by 2-10x for large tables.
 
@@ -385,9 +385,9 @@ await prisma.user.update({
 });
 ```
 
-**Why soft deletes:** Hard deletes are irreversible and break foreign key references.
+Why soft deletes: Hard deletes are irreversible and break foreign key references.
 Soft deletes preserve data for audit trails, legal compliance, and "undo" functionality.
-The trade-off is that every query must filter `WHERE deleted_at IS NULL`, which is easy
+The trade-off is that every query must filter WHERE deleted_at IS NULL, which is easy
 to forget — consider using database views or Prisma middleware to auto-filter.
 
 ---
@@ -498,8 +498,8 @@ async function createOrder(userId: string, items: OrderItem[]) {
 | REPEATABLE READ | No | No | Yes (PG: No) | Reports, analytics |
 | SERIALIZABLE | No | No | No | Financial transactions |
 
-**Why this matters:** The default (`READ COMMITTED`) is fine for most operations. Use
-`SERIALIZABLE` only when correctness is critical (money transfers, inventory), because
+Why this matters: The default (READ COMMITTED) is fine for most operations. Use
+SERIALIZABLE only when correctness is critical (money transfers, inventory), because
 it locks more aggressively and can cause serialization failures that require retrying.
 
 ---

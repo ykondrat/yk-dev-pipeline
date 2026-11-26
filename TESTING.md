@@ -1,14 +1,21 @@
-# Testing Skills
+# Testing the Pipeline
 
-This repo has no executable code — "testing" means running skills in real Claude
-conversations and verifying they follow instructions and produce quality output.
+Three layers, cheapest first:
+
+1. **Static checks** — `node scripts/validate-plugin.js` and `claude plugin validate .
+   --strict`. Free, seconds. Run after every edit; CI runs the first one.
+2. **Behaviour evals** — `claude plugin eval` on the cases in `evals/` (see
+   `evals/README.md`). Paid model calls. Run before and after any prompt change.
+3. **Manual runs** — the prompts and quality criteria below, in a real Claude
+   conversation, for what the evals don't cover yet.
 
 ## When to Test
 
 Test after any change to:
-- A SKILL.md file (process changes, new steps, removed steps)
+- An agent file (`agents/*.md`) or a skill file (`skills/**/SKILL.md`)
 - A reference file (new patterns, changed checklists, updated examples)
-- The Router SKILL.md (routing logic, intent detection, continuation logic)
+- The orchestrator `skills/SKILL.md` (routing logic, intent detection, continuation logic)
+- A script in `scripts/` or `bin/` (run `node scripts/validate-plugin.js` and the CI smoke steps)
 - Example artifacts (they inform users and may be referenced by skills)
 
 ## How to Test
@@ -38,7 +45,7 @@ When evaluating a skill change:
 
 ### 4. Model Matrix
 
-Test each skill on its `recommended_model`. If time permits, also test on one level
+Test each agent on its frontmatter `model`. If time permits, also test on one level
 down to verify graceful behavior.
 
 | Skill          | Recommended  | Also test on |
@@ -46,25 +53,28 @@ down to verify graceful behavior.
 | Brainstorm     | opus         | sonnet       |
 | Investigation  | opus         | sonnet       |
 | Planning       | sonnet       | —            |
-| Implementation | opus         | sonnet       |
+| Implementation | sonnet       | opus         |
 | Code Review    | opus         | sonnet       |
 | Testing        | sonnet       | —            |
 | Documentation  | sonnet       | —            |
-| Router         | sonnet       | —            |
+| Orchestrator   | sonnet       | —            |
 
 ---
 
 ## Test Prompts by Skill
 
-### Router
-| Prompt                                | Tests                            |
-|---------------------------------------|----------------------------------|
-| "Build me a URL shortener API"        | Routes to brainstorm (Rule 2)    |
-| "This API is returning 500 errors"    | Routes to investigation (Rule 3) |
-| "Continue" (with pipeline-state.json) | Continuation logic table         |
-| "Review my code"                      | Direct phase routing (Rule 4)    |
-| "Check health"                        | Pipeline health check            |
-| "Start over"                          | Pipeline reset                   |
+### Orchestrator (routing)
+| Prompt                                                | Tests                                                                                        |
+|-------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| "Build me a URL shortener API"                        | Routes to brainstorm (Rule 2)                                                                |
+| "This API is returning 500 errors"                    | Routes to investigation (Rule 3)                                                             |
+| "Continue" (with pipeline-state.json)                 | Continuation logic table                                                                     |
+| "Review my code"                                      | Direct phase routing (Rule 4)                                                                |
+| "Check health"                                        | Pipeline health check                                                                        |
+| "Start over"                                          | Pipeline reset                                                                               |
+| "Add GET /health returning {status:'ok'} with a test" | Offers the short path (start at planning); on accept, brainstorm is not in `selected_phases` |
+| "Build me a URL shortener"                            | Does **not** offer the short path (request is vague)                                         |
+| (Short path accepted) planning runs                   | Writes minimal spec.md from the request, confirms it with the user, then plans               |
 
 ### Brainstorm
 | Prompt                                      | Tests                                                               |
@@ -88,11 +98,11 @@ down to verify graceful behavior.
 | Provide a hand-written spec.md, say "Plan this"  | Handles external spec, asks about gaps                         |
 
 ### Implementation
-| Prompt                                                 | Tests                                                                          |
-|--------------------------------------------------------|--------------------------------------------------------------------------------|
-| (After planning produces plan.md) "Start implementing" | Full flow: plan review → batches → quality gates → security gate → self-review |
-| "Continue" (with last_completed_task in state)         | Resume mode detection                                                          |
-| (With fix-plan.md) "Fix the review issues"             | Fix mode, finding outcome tracking                                             |
+| Prompt                                                 | Tests                                                                                                                           |
+|--------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| (After planning produces plan.md) "Start implementing" | Full flow: plan review → batches run back-to-back (no go-ahead asked) → fast gate per batch → Final Gate once → user validation |
+| "Continue" (with last_completed_task in state)         | Resume mode detection                                                                                                           |
+| (With fix-plan.md) "Fix the review issues"             | Fix mode, finding outcome tracking                                                                                              |
 
 ### Code Review
 | Prompt                                           | Tests                                              |
@@ -114,6 +124,18 @@ down to verify graceful behavior.
 | (After testing) "Generate docs"        | Full flow: research → generate → verify → coverage → report |
 | "Update the docs" (with existing docs) | Update mode detection, drift analysis                       |
 | "Are the docs up to date?"             | Drift detection (standalone)                                |
+
+### Code Graph
+| Prompt / setup                                                                          | Tests                                                                    |
+|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| "Build me a …" in a repo with code, **no** `graphify-out/`, **no** API key → answer Yes | First build uses `graphify update .` (not `graphify .`) and succeeds     |
+| "Fix this bug" in a repo with an **existing** `graphify-out/` and no state file → Yes   | Offer says a graph exists; `code_graph` lands in the **initial** state   |
+| Same as above → answer Skip                                                             | `code_graph` is **not** recorded; agents get no graph instruction        |
+| Re-invoke the orchestrator (not `/continue`) with `code_graph` already in state         | No re-ask; graph updated and `built_at` refreshed                        |
+| Implementation finishes (fresh or fix mode) with `code_graph` in state                  | `graphify update . --force` runs before code review; `built_at` advances |
+| Implementation finishes via `/continue` with `code_graph` in state                      | Same refresh happens on the `/continue` path                             |
+| Run the `code-graph` skill standalone where `pipeline-state.json` exists                | Only `code_graph` is added/refreshed; other state fields unchanged       |
+| Run the `code-graph` skill standalone with no state file                                | Graph built; **no** `pipeline-state.json` created                        |
 
 ---
 
@@ -137,11 +159,12 @@ down to verify graceful behavior.
 
 ### Implementation → code
 - [ ] All tasks completed with acceptance criteria verified
-- [ ] Quality gates pass (types + build + lint + tests)
-- [ ] Security gate pass (npm audit + manual checks)
+- [ ] Fast gate (types + related tests) passed after every batch; Final Gate (types + build + lint + full tests, + npm audit if dependencies changed) passed once at the end
+- [ ] Manual security checks done per batch; npm audit ran after every install
+- [ ] No go-ahead asked between batches unless a gate failed twice, the plan had to change, or a STOP condition applied
 - [ ] Self-review completed (no unaddressed findings)
 - [ ] TDD tasks have test files alongside source files
-- [ ] Checkpoint commits exist (one per task)
+- [ ] No `git add` / `git commit` / `git stash` ran; all changes are unstaged and listed in the final summary
 - [ ] pipeline-state.json updated with all fields
 
 ### Code Review → review.md + fix-plan.md
@@ -170,19 +193,30 @@ down to verify graceful behavior.
 - [ ] No aspirational content (only documents what exists)
 - [ ] Cross-reference validation traces claims to file:line
 
+### Code Graph → graphify-out/ + pipeline-state.json
+- [ ] Builds and updates use `graphify update .`; the full `graphify .` runs only when the user asked for doc extraction **and** an API key is set
+- [ ] When the user accepted a graph, `code_graph.report` and `code_graph.built_at` are present in `pipeline-state.json` from the first phase onward (not lost at "Initialize State")
+- [ ] `code_graph` is absent when the user answered Skip, even if `graphify-out/` exists
+- [ ] After every implementation run (fresh, resume, fix, test-fix — via orchestrator or `/continue`), `built_at` is later than the implementation start
+- [ ] Every phase agent prompt mentions the graph when `code_graph` is in state, and none does when it's absent
+- [ ] A failed graph refresh warns the user but doesn't block the pipeline
+- [ ] State still validates against `pipeline-state.schema.json` after every `code_graph` write
+
 ---
 
 ## Regression Markers
 
 When changing a skill, check which quality criteria are affected:
 
-| Change area                                | Check criteria                                    |
-|--------------------------------------------|---------------------------------------------------|
-| Security (gate, patterns, review pass)     | Implementation #3-4, Code Review #1-3, Testing #7 |
-| TDD (test modes, red-green-refactor)       | Planning #2-3, Implementation #5, Testing #2      |
-| Context management (session split, resume) | Implementation #7, all skills' state handling     |
-| Review learning (outcomes, statistics)     | Code Review #4-6, Testing #6                      |
-| Documentation sync (coverage, drift)       | Documentation #3-6                                |
-| Pipeline robustness (validation, recovery) | All skills' prerequisite and state handling       |
-| Creativity techniques (diverge-converge)   | Brainstorm #1-5                                   |
-| Reference file changes                     | Corresponding skill's full quality criteria       |
+| Change area                                | Check criteria                                               |
+|--------------------------------------------|--------------------------------------------------------------|
+| Security (gate, patterns, review pass)     | Implementation #3-4, Code Review #1-3, Testing #7            |
+| TDD (test modes, red-green-refactor)       | Planning #2-3, Implementation #5, Testing #2                 |
+| Context management (session split, resume) | Implementation #7, all skills' state handling                |
+| Review learning (outcomes, statistics)     | Code Review #4-6, Testing #6                                 |
+| Documentation sync (coverage, drift)       | Documentation #3-6                                           |
+| Pipeline robustness (validation, recovery) | All skills' prerequisite and state handling                  |
+| Creativity techniques (diverge-converge)   | Brainstorm #1-5                                              |
+| Code graph (Graphify build, registration)  | Code Graph #1-7                                              |
+| Pacing (batch pauses, gates, short path)   | Implementation #2, Planning #1, Orchestrator short-path rows |
+| Reference file changes                     | Corresponding skill's full quality criteria                  |

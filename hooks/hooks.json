@@ -1,0 +1,28 @@
+{
+  "description": "dev-pipeline hooks: show each finished phase's work summary to the user, and stop pipeline agents from staging or committing.",
+  "hooks": {
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/summary.js\" --hook",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/git-guard.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

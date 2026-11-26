@@ -1,10 +1,10 @@
 # Error Handling for JS/TS Applications
 
-> **When to load:** Always relevant — loaded by the implementation agent for any application that parses input, performs I/O, exposes an API, or runs as a long-lived process.
+When to load: Always relevant — loaded by the implementation agent for any application that parses input, performs I/O, exposes an API, or runs as a long-lived process.
 
 Reference for correct, layered error handling. Load this for any application that
 parses input, performs I/O, exposes an API, or runs as a long-lived process. Each
-section covers *what to distinguish*, *the pattern to follow*, and *code examples*.
+section covers what to distinguish, the pattern to follow, and code examples.
 
 ---
 
@@ -83,7 +83,7 @@ Do not expose internal error details to clients; map to known error codes or gen
 - Never swallow errors silently; always log or propagate
 - Implement graceful shutdown: stop accepting connections, drain existing, release resources
 - Use retry with exponential backoff for transient failures (network, DB connections)
-- Always handle both `uncaughtException` and `unhandledRejection` at process level
+- Always handle both uncaughtException and unhandledRejection at process level
 
 ## Retry pattern
 

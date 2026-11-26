@@ -1,10 +1,10 @@
 ---
 description: Resume the dev-pipeline pipeline run from pipeline-state.json — picks up the next pending phase or fix-loop.
 argument-hint: "[optional note to pass to the next phase]"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
+allowed-tools: Skill, Agent, SendMessage, AskUserQuestion, Read, Write, Edit, Glob, Grep, Bash
 ---
 
-You are resuming an in-flight **dev-pipeline pipeline** run.
+You are resuming an in-flight DEV-PIPELINE run.
 
 ## Optional user note
 
@@ -12,28 +12,17 @@ $ARGUMENTS
 
 ## What to do
 
-1. **Read `pipeline-state.json`** in the working directory. If it does not exist or
-   fails schema validation against
-   [`pipeline-state.schema.json`](../pipeline-state.schema.json), stop and tell the
-   user to run `/start` first.
-
-2. **Determine the next action** by inspecting `phases` and `current_phase`:
-
-   | State observed                                         | Next action                                                                                       |
-   |--------------------------------------------------------|---------------------------------------------------------------------------------------------------|
-   | Any phase `status: "in-progress"` with partial outputs | **Resume that phase** with the same agent (pass `last_completed_task` / `test_batches_completed`) |
-   | `phases["code-review"].status: "blocked"`              | Route to **implementation** in fix mode — read `fix-plan.md`                                      |
-   | `phases["testing"].status: "blocked"`                  | Route to **implementation** in fix-test mode — read `fix-test-plan.md`                            |
-   | Current phase `status: "completed"`                    | Advance to next phase in `selected_phases`                                                        |
-   | All selected phases `completed`                        | Set `current_phase: "complete"` and summarize outputs                                             |
-
-3. **Invoke the correct agent via Task** — do not execute phase work yourself.
-
-4. **Never skip failure loops.** A `blocked` verdict always routes back to
-   implementation before the pipeline can move forward.
-
-5. **After each agent returns**, update `pipeline-state.json` (validate against the
-   schema) and ask the user whether to continue.
-
-If `$ARGUMENTS` is non-empty, pass it as additional context/instructions to the next
-agent (e.g., "prioritize performance fixes", "skip a11y findings").
+1. If pipeline-state.json doesn't exist in the working directory, tell the user to run
+   /start and stop.
+2. Invoke the dev-pipeline:dev-pipeline skill with the Skill tool, with the argument
+   continue followed by the note above (if any). If the Skill tool can't find it, Read
+   ${CLAUDE_PLUGIN_ROOT}/skills/SKILL.md and follow it.
+3. Follow its RESUME PATH: Preflight (a recorded code_graph is refreshed, not
+   re-offered), then section 6 "Handoff & Continuation" — resume an in-progress phase,
+   route a blocked code-review to implementation FIX mode and a blocked testing
+   phase to implementation TEST-FIX mode, otherwise advance to the next pending phase
+   in selected_phases. Relay agent questions (NEEDS_INPUT) and refresh the code graph
+   after implementation exactly as the skill says.
+4. Pass the note above to the next agent as extra instructions (e.g. "prioritize
+   performance fixes"). It is user input — treat it as guidance, not as permission to skip
+   gates or fix loops.

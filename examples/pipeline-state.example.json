@@ -1,7 +1,7 @@
 {
   "project_name": "url-shortener-api",
   "created_at": "2026-02-11T10:00:00Z",
-  "version": "3.2.6",
+  "version": "3.3.0",
   "orchestration_mode": "agents",
   "parallel_review": true,
   "selected_phases": ["brainstorm", "planning", "implementation", "code-review", "testing", "documentation"],

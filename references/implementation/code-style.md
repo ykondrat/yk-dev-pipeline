@@ -1,11 +1,11 @@
 # JavaScript Code Style
 
 
-> **When to load:** Mandatory for every implementation run — load this for any JS/TS work; it governs formatting, naming, best practices, and V8-friendly optimizations.
+When to load: Mandatory for every implementation run — load this for any JS/TS work; it governs formatting, naming, best practices, and V8-friendly optimizations.
 
 Use following conventions for JavaScript and TypeScript code. Load this for any JS/TS
 work — it governs formatting, naming, best practices, and V8-friendly optimizations,
-and is enforced with ESLint (`eslint-config-metarhia`) + Prettier.
+and is enforced with ESLint (eslint-config-metarhia) + Prettier.
 
 ---
 
@@ -25,10 +25,10 @@ and is enforced with ESLint (`eslint-config-metarhia`) + Prettier.
   - eslint-config-metarhia
   - eslint, prettier
 - Add scripts in package.json if not added:
-  - "lint": "eslint . && prettier --check \"**/*.js\" \"**/*.json\" \"**/*.md\" \"**/*.ts\""
-  - "fix": "eslint . --fix && prettier --write \"**/*.js\" \"**/*.json\" \"**/*.md\" \"**/*.ts\""
-- Before and after code analysis with AI run `npm run lint` and `npm t`
-- Use `npm run fix` if errors/warnings detected to auto-fix when possible
+  - "lint": "eslint . && prettier --check \"/.js\" \"/.json\" \"/.md\" \"/.ts\""
+  - "fix": "eslint . --fix && prettier --write \"/.js\" \"/.json\" \"/.md\" \"/.ts\""
+- Before and after code analysis with AI run npm run lint and npm t
+- Use npm run fix if errors/warnings detected to auto-fix when possible
 
 ## Formatting
 
@@ -40,54 +40,54 @@ and is enforced with ESLint (`eslint-config-metarhia`) + Prettier.
 
 ## Naming
 
-- Use `camelCase` for variables and parameters
-- Use `UpperCamelCase` for classes and types
-- Use `UPPER_SNAKE_CASE` for constants
-- Use `new` with capitalized constructor names
-- Use `error` in catch blocks, not `err`
-- Use short names (`e`, `i`) only in short one-line callbacks
-- Use descriptive names in multiline callbacks (`event`, `index`, `item`)
-- Use boolean prefixes: `is`, `has`, `can`, `should`
+- Use camelCase for variables and parameters
+- Use UpperCamelCase for classes and types
+- Use UPPER_SNAKE_CASE for constants
+- Use new with capitalized constructor names
+- Use error in catch blocks, not err
+- Use short names (e, i) only in short one-line callbacks
+- Use descriptive names in multiline callbacks (event, index, item)
+- Use boolean prefixes: is, has, can, should
 - Use singular names for entities and plural names for collections
-- Use verb names for functions and handlers (`parse`, `create`, `handle`, `on`)
-- Include units in numeric names (`timeoutMs`, `sizeBytes`) except options
+- Use verb names for functions and handlers (parse, create, handle, on)
+- Include units in numeric names (timeoutMs, sizeBytes) except options
 
 ## Best practices
 
-- Prefer `const`, minimize `let`, never use `var`
+- Prefer const, minimize let, never use var
 - Prefer arrow functions (except prototype/class methods)
-- Do not mutate input parameters; avoid `arguments`
+- Do not mutate input parameters; avoid arguments
 - Keep functions small and single-purpose
 - Decompose long expressions into intermediate variables
-- Prefer explicit loops (`for`, `for..of`) in hot paths
+- Prefer explicit loops (for, for..of) in hot paths
 - Use array methods when they improve readability
-- Use `===` and `!==` only
+- Use === and !== only
 - Keep return types consistent
 - Avoid nested ternaries and deep callback nesting
 - Self-documented and self-descriptive code: do not add
   obvious comments, code should be clear without comments
-- Use iteration methods like `.map`, `.filter`, `.reduce` if it is good for code semantic
-- Try to avoid `.forEach` if callback operates with outer context
+- Use iteration methods like .map, .filter, .reduce if it is good for code semantic
+- Try to avoid .forEach if callback operates with outer context
 
 ## Optimizations
 
 - Keep object shapes stable: same keys, types, and key order
 - Change shape only in constructors and creational patterns; avoid mix-ins
 - Use shape mutations only for metaprogramming
-- Use `null` for empty reference types; use `undefined` for empty primitives
+- Use null for empty reference types; use undefined for empty primitives
 - Avoid array destructuring in assignments and loops; object destructuring is ok
 - Keep hot functions monomorphic: stable arg count, types, and return types
 - Avoid reading the same property from many unrelated object shapes
 - Prefer string or number literals for status/codes; avoid mixing primitives with objects in one variable
 - Keep objects that share a property to the same shape; avoid polymorphic hotspots
-- Prefer fixed property access (`obj.x`) over dynamic keys (`obj[key]`)
+- Prefer fixed property access (obj.x) over dynamic keys (obj[key])
 - Keep arrays dense, avoid holes and mixed element kinds
 - Initialize object fields in constructor/factory once and in one order
-- Set field to `null` or `undefined`; avoid `delete`
+- Set field to null or undefined; avoid delete
 - Move reusable callbacks outside loops
-- Keep `try/catch`, spread/rest away from hot loops
-- Use `Map` for dynamic key dictionaries, plain objects for fixed schemas
-- Use `Set` for big and dynamic collections, prefer arrays for short and stable
-- Use `Object.create(null)` for pure dictionaries
+- Keep try/catch, spread/rest away from hot loops
+- Use Map for dynamic key dictionaries, plain objects for fixed schemas
+- Use Set for big and dynamic collections, prefer arrays for short and stable
+- Use Object.create(null) for pure dictionaries
 - Use typed arrays for numeric and binary workloads
 - Reduce GC pressure: reuse arrays, objects, and buffers when safe

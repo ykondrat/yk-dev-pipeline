@@ -2,21 +2,31 @@
 
 const { kv, outputsLine, truncate } = require('../render');
 
-module.exports = (ps, { c, artifacts }) => {
-  const lines = [];
-  const a = (artifacts && artifacts.investigation) || {};
+const ROOT_CAUSE_MAX_CHARS = 64;
 
-  if (ps.issue_type) lines.push(kv('Issue', c.magenta(ps.issue_type), c));
-  if (ps.root_cause) lines.push(kv('Cause', truncate(ps.root_cause, 64), c));
-
+const analysisLine = (analysis, c) => {
   const bits = [];
 
-  if (a.confidence) bits.push(`confidence ${c.bold(a.confidence)}`);
-  if (a.hypotheses) bits.push(`${a.hypotheses} hypotheses`);
-  if (a.affectedAreas) bits.push(`${a.affectedAreas} affected areas`);
-  if (bits.length) lines.push(kv('Analysis', bits.join(c.gray(' · ')), c));
+  if (analysis.confidence) {
+    bits.push(`confidence ${c.bold(analysis.confidence)}`);
+  }
+  if (analysis.hypotheses) bits.push(`${analysis.hypotheses} hypotheses`);
+  if (analysis.affectedAreas) {
+    bits.push(`${analysis.affectedAreas} affected areas`);
+  }
 
-  lines.push(outputsLine(ps.outputs, c));
+  return bits.length ? kv('Analysis', bits.join(c.gray(' · ')), c) : null;
+};
+
+module.exports = (ps, { c, artifacts }) => {
+  const analysis = (artifacts && artifacts.investigation) || {};
+  const lines = [];
+
+  if (ps.issue_type) lines.push(kv('Issue', c.magenta(ps.issue_type), c));
+  if (ps.root_cause) {
+    lines.push(kv('Cause', truncate(ps.root_cause, ROOT_CAUSE_MAX_CHARS), c));
+  }
+  lines.push(analysisLine(analysis, c), outputsLine(ps.outputs, c));
 
   return { lines: lines.filter(Boolean) };
 };

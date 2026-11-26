@@ -1,41 +1,18 @@
 # Review Checklists — Deep Reference
 
-> **When to load:** Loaded by the code-review agent (`agents/code-review.md`) before performing a review; also consulted by the implementation agent during self-review. ROLE: WHAT to check — the 18 review areas with severity guidance.
-> **See also:** [reviewer-guidelines.md](reviewer-guidelines.md) — HOW to review (senior-reviewer method: calibration, read-only git-range review, verdict). [requesting-review.md](requesting-review.md) — HOW to dispatch a reviewer subagent (the requester side). [review-reception.md](review-reception.md) — HOW to handle feedback ON a review (verify, push back, no performative agreement).
+When to load: Loaded by the code-review agent (agents/code-review.md) before performing a review; also consulted by the implementation agent during self-review. ROLE: WHAT to check — the 18 review areas with severity guidance.
+See also: [reviewer-guidelines.md](reviewer-guidelines.md) — HOW to review (senior-reviewer method: calibration, read-only git-range review, verdict). [requesting-review.md](requesting-review.md) — HOW to dispatch a reviewer subagent (the requester side). [review-reception.md](review-reception.md) — HOW to handle feedback ON a review (verify, push back, no performative agreement).
 
 Detailed checklists for each of the 18 review areas. Load this before reviewing.
 Each section includes what to check, common patterns to flag, and severity tables.
-
-## Table of Contents
-
-- [Area 1: Correctness — Deep Checklist](#area-1-correctness--deep-checklist)
-- [Area 2: Security — Deep Checklist (OWASP Top 10)](#area-2-security--deep-checklist-owasp-top-10)
-- [Area 3: Performance — Deep Checklist](#area-3-performance--deep-checklist)
-- [Area 4: TypeScript Strictness — Deep Checklist](#area-4-typescript-strictness--deep-checklist)
-- [Area 5: Error Handling — Deep Checklist](#area-5-error-handling--deep-checklist)
-- [Area 6: Code Style — Deep Checklist](#area-6-code-style--deep-checklist)
-- [Area 7: Architecture — Deep Checklist](#area-7-architecture--deep-checklist)
-- [Area 8: YAGNI — Deep Checklist](#area-8-yagni--deep-checklist)
-- [Area 9: Documentation — Deep Checklist](#area-9-documentation--deep-checklist)
-- [Area 10: Spec Compliance — Deep Checklist](#area-10-spec-compliance--deep-checklist)
-- [Area 11: Plan Compliance & Deviations — Deep Checklist](#area-11-plan-compliance--deviations--deep-checklist)
-- [Area 12: Concurrency — Deep Checklist](#area-12-concurrency--deep-checklist)
-- [Area 13: Logging & Observability — Deep Checklist](#area-13-logging--observability--deep-checklist)
-- [Area 14: API Design — Deep Checklist](#area-14-api-design--deep-checklist)
-- [Area 15: Configuration — Deep Checklist](#area-15-configuration--deep-checklist)
-- [Area 16: Dependency Audit — Deep Checklist](#area-16-dependency-audit--deep-checklist)
-- [Area 17: Migration Safety — Deep Checklist](#area-17-migration-safety--deep-checklist)
-- [Area 18: Accessibility — Deep Checklist](#area-18-accessibility--deep-checklist)
-
----
 
 ## Area 1: Correctness — Deep Checklist
 
 - Off-by-one errors in loops, slicing, pagination
 - Incorrect boolean logic (De Morgan's law violations, inverted conditions)
 - Race conditions in async code (check-then-act without atomicity)
-- Missing `await` on promises (fire-and-forget without error handling)
-- `==` vs `===` (loose equality with type coercion)
+- Missing await on promises (fire-and-forget without error handling)
+- == vs === (loose equality with type coercion)
 - Variable shadowing in nested scopes
 - Unreachable code after returns/throws/breaks
 - Incorrect assumptions about data shape (array always has elements, object always has key)
@@ -53,9 +30,9 @@ Each section includes what to check, common patterns to flag, and severity table
 
 ### Injection
 - SQL injection: string concatenation/template literals in queries → use parameterized
-- NoSQL injection: user input as query operators (`{ "$gt": "" }`)
-- Command injection: `exec`, `spawn`, `system` with user args
-- XSS: unescaped user content in HTML (`innerHTML = userInput`)
+- NoSQL injection: user input as query operators ({ "$gt": "" })
+- Command injection: exec, spawn, system with user args
+- XSS: unescaped user content in HTML (innerHTML = userInput)
 - LDAP/XPath injection: dynamic query with user input
 - Header injection: user input in HTTP headers (CRLF)
 - ReDoS: user-supplied regex or input triggering catastrophic backtracking
@@ -85,25 +62,25 @@ Each section includes what to check, common patterns to flag, and severity table
 - Deserialization of untrusted data avoided or sandboxed
 
 ### Security Headers & Config
-- CORS: not `Access-Control-Allow-Origin: *` with credentials
+- CORS: not Access-Control-Allow-Origin: * with credentials
 - CSP, X-Frame-Options, X-Content-Type-Options headers
 - HTTPS enforcement and HSTS
 - Debug mode disabled in production
-- Timing-safe comparison for secrets (`crypto.timingSafeEqual`)
+- Timing-safe comparison for secrets (crypto.timingSafeEqual)
 
-| Issue | Severity |
-|---|---|
-| SQL/NoSQL/command injection | 🔴 Critical |
-| Hardcoded secret | 🔴 Critical |
-| Missing auth check on endpoint | 🔴 Critical |
-| XSS via unescaped output | 🔴 Critical |
+| Issue                            | Severity    |
+|----------------------------------|-------------|
+| SQL/NoSQL/command injection      | 🔴 Critical |
+| Hardcoded secret                 | 🔴 Critical |
+| Missing auth check on endpoint   | 🔴 Critical |
+| XSS via unescaped output         | 🔴 Critical |
 | Weak password hashing (MD5/SHA1) | 🔴 Critical |
-| Open redirect | 🟡 Major |
-| Overly permissive CORS | 🟡 Major |
-| Missing rate limiting on login | 🟡 Major |
-| Debug mode in production config | 🟡 Major |
-| Missing security headers | 🔵 Minor |
-| Unpinned dependencies | ⚪ Nitpick |
+| Open redirect                    | 🟡 Major    |
+| Overly permissive CORS           | 🟡 Major    |
+| Missing rate limiting on login   | 🟡 Major    |
+| Debug mode in production config  | 🟡 Major    |
+| Missing security headers         | 🔵 Minor    |
+| Unpinned dependencies            | ⚪ Nitpick  |
 
 ---
 
@@ -112,7 +89,7 @@ Each section includes what to check, common patterns to flag, and severity table
 ### Database & Queries
 - N+1 queries (query inside loop → batch/join)
 - Missing indexes on WHERE/JOIN/ORDER BY columns
-- `SELECT *` when specific columns suffice
+- SELECT * when specific columns suffice
 - Unbounded queries (no LIMIT on user-facing queries)
 - Multiple queries combinable into one
 - Missing connection pooling
@@ -132,7 +109,7 @@ Each section includes what to check, common patterns to flag, and severity table
 - Missing resource cleanup (unclosed streams, connections, handles)
 
 ### Network & I/O
-- Sequential async calls that could be `Promise.all`
+- Sequential async calls that could be Promise.all
 - Missing timeouts on HTTP/DB calls
 - Large payloads without pagination or compression
 - Blocking I/O in async contexts
@@ -150,40 +127,40 @@ Each section includes what to check, common patterns to flag, and severity table
 - Missing virtualization for long lists
 - Layout thrashing (interleaved DOM reads/writes)
 
-| Issue | Severity |
-|---|---|
-| N+1 query pattern | 🟡 Major |
-| Unbounded query without LIMIT | 🟡 Major |
-| O(n²) where O(n) is possible | 🟡 Major |
-| Missing timeout on external call | 🟡 Major |
-| Sequential awaits (could parallelize) | 🔵 Minor |
-| SELECT * in production | 🔵 Minor |
-| Missing cache headers | ⚪ Nitpick |
+| Issue                                 | Severity   |
+|---------------------------------------|------------|
+| N+1 query pattern                     | 🟡 Major   |
+| Unbounded query without LIMIT         | 🟡 Major   |
+| O(n²) where O(n) is possible          | 🟡 Major   |
+| Missing timeout on external call      | 🟡 Major   |
+| Sequential awaits (could parallelize) | 🔵 Minor   |
+| SELECT * in production                | 🔵 Minor   |
+| Missing cache headers                 | ⚪ Nitpick |
 
 ---
 
 ## Area 4: TypeScript Strictness — Deep Checklist
 
-- `any` types — every instance needs explicit justification
-- Type assertions (`as`) without runtime validation
-- `!` (non-null assertion) without guaranteed context
+- any types — every instance needs explicit justification
+- Type assertions (as) without runtime validation
+- ! (non-null assertion) without guaranteed context
 - Missing return types on public/exported functions
-- `@ts-ignore`/`@ts-expect-error` without comment explaining why
+- @ts-ignore/@ts-expect-error without comment explaining why
 - Loose generics where specific types are possible
 - Missing discriminated unions for state (boolean flags instead)
-- Unchecked index access (without `noUncheckedIndexedAccess`)
+- Unchecked index access (without noUncheckedIndexedAccess)
 - Improper narrowing (typeof for objects, missing type guards)
-- Missing `readonly` on data that shouldn't mutate
-- `object` or `{}` instead of specific types
-- Missing `unknown` for external data (API responses, file reads, user input)
-- Enums used where `as const` objects would be more type-safe
+- Missing readonly on data that shouldn't mutate
+- object or {} instead of specific types
+- Missing unknown for external data (API responses, file reads, user input)
+- Enums used where as const objects would be more type-safe
 
-| Issue | Severity |
-|---|---|
-| `any` hiding a runtime bug | 🔴 Critical |
-| `any` on significant code path | 🟡 Major |
-| Missing type annotation (inference works) | 🔵 Minor |
-| Type could be more precise | ⚪ Nitpick |
+| Issue                                     | Severity    |
+|-------------------------------------------|-------------|
+| any hiding a runtime bug                  | 🔴 Critical |
+| any on significant code path              | 🟡 Major    |
+| Missing type annotation (inference works) | 🔵 Minor    |
+| Type could be more precise                | ⚪ Nitpick  |
 
 ---
 
@@ -191,7 +168,7 @@ Each section includes what to check, common patterns to flag, and severity table
 
 ### Propagation
 - Errors propagated to appropriate level (not swallowed)
-- Errors wrapped with context when re-thrown (preserving cause via ES2022 `cause`)
+- Errors wrapped with context when re-thrown (preserving cause via ES2022 cause)
 - Clear error type hierarchy (recoverable vs fatal, user vs internal)
 - Typed errors (custom classes, Result types) where appropriate
 
@@ -203,7 +180,7 @@ Each section includes what to check, common patterns to flag, and severity table
 - Global error handler as safety net
 
 ### Retry & Resilience
-- Retries only on idempotent operations (**NEVER** retry payment charges)
+- Retries only on idempotent operations (NEVER retry payment charges)
 - Exponential backoff with jitter (not fixed-interval)
 - Max retry count (no infinite loops)
 - Non-retryable errors excluded (4xx not retried)
@@ -215,7 +192,7 @@ Each section includes what to check, common patterns to flag, and severity table
 - State changes logged and monitored
 
 ### Resource Cleanup
-- Resources released in `finally` blocks
+- Resources released in finally blocks
 - Transactions rolled back on error
 - Temp files cleaned up on failure
 - Connections returned to pools in error paths
@@ -248,7 +225,7 @@ Each section includes what to check, common patterns to flag, and severity table
 - Functions >30 lines that should be split
 - Dead code: commented-out code, unused imports/variables
 - Poor naming (abbreviations, single-letter outside loops, misleading)
-- Inconsistent async patterns (mixing `.then()` and `await`)
+- Inconsistent async patterns (mixing .then() and await)
 - Missing JSDoc on public API functions
 
 ---
@@ -276,7 +253,7 @@ Each section includes what to check, common patterns to flag, and severity table
 - Unused variables, constants, or type aliases
 - Dead code paths (conditions that can never be true)
 - Commented-out code blocks (should be deleted, not preserved)
-- Unused dependencies in `package.json` (installed but never imported)
+- Unused dependencies in package.json (installed but never imported)
 - Unused dev dependencies (listed but not referenced in scripts or config)
 
 ### Over-Engineering
@@ -318,11 +295,11 @@ Each section includes what to check, common patterns to flag, and severity table
 ## Area 9: Documentation — Deep Checklist
 
 ### Public API Documentation
-- All exported functions have JSDoc with `@param`, `@returns`, `@throws`
+- All exported functions have JSDoc with @param, @returns, @throws
 - Type-level documentation for complex types and interfaces
 - Module-level doc comment explaining purpose and usage
-- Examples in JSDoc for non-obvious APIs (`@example`)
-- Deprecation notices with migration path (`@deprecated`)
+- Examples in JSDoc for non-obvious APIs (@example)
+- Deprecation notices with migration path (@deprecated)
 
 ### Inline Comments
 - "Why" comments for non-obvious decisions (not "what" comments restating code)
@@ -332,17 +309,17 @@ Each section includes what to check, common patterns to flag, and severity table
 - No misleading or outdated comments (worse than no comment)
 
 ### TODO/FIXME Tracking
-- Every `TODO` has context: who, why, and ticket/issue reference
-- Every `FIXME` has severity indication and timeline
+- Every TODO has context: who, why, and ticket/issue reference
+- Every FIXME has severity indication and timeline
 - No stale TODOs (older than current sprint/milestone)
-- No `HACK` without explanation and planned resolution
-- `@ts-ignore`/`@ts-expect-error` has accompanying explanation
+- No HACK without explanation and planned resolution
+- @ts-ignore/@ts-expect-error has accompanying explanation
 
 ### File & Module Organization
 - File headers for non-obvious modules (purpose, dependencies, constraints)
-- README in non-trivial directories (e.g., `scripts/`, `migrations/`)
+- README in non-trivial directories (e.g., scripts/, migrations/)
 - Naming conventions self-documenting (file names match exports)
-- Barrel files (`index.ts`) don't obscure module structure
+- Barrel files (index.ts) don't obscure module structure
 
 ### Accuracy
 - Comments match actual behavior (no stale descriptions)
@@ -364,7 +341,7 @@ Each section includes what to check, common patterns to flag, and severity table
 ## Area 10: Spec Compliance — Deep Checklist
 
 ### Feature Completeness
-- Every feature in `spec.md` has a corresponding implementation
+- Every feature in spec.md has a corresponding implementation
 - All user-facing behaviors described in spec are present and reachable
 - Required edge cases from spec are handled (not just happy path)
 - All specified input validations are enforced
@@ -382,7 +359,7 @@ Each section includes what to check, common patterns to flag, and severity table
 - No unrequested features added (scope creep)
 - No spec requirements reinterpreted without documented justification
 - Optional/nice-to-have items from spec clearly marked as not-yet-implemented
-- Deviations from spec documented in `review.md` with rationale
+- Deviations from spec documented in review.md with rationale
 
 ### Edge Cases & Boundaries
 - Empty input/collection cases handled as spec describes
@@ -397,7 +374,7 @@ Each section includes what to check, common patterns to flag, and severity table
 | Edge case from spec unhandled | 🟡 Major |
 | Scope creep (unrequested feature) | 🟡 Major |
 | Default value differs from spec | 🟡 Major |
-| Spec ambiguity not flagged `[CLARIFY BEFORE FIXING]` | 🔵 Minor |
+| Spec ambiguity not flagged [CLARIFY BEFORE FIXING] | 🔵 Minor |
 | Optional spec item not implemented (and not noted) | 🔵 Minor |
 
 ---
@@ -405,16 +382,16 @@ Each section includes what to check, common patterns to flag, and severity table
 ## Area 11: Plan Compliance & Deviations — Deep Checklist
 
 ### Task Completion
-- Every task in `plan.md` has corresponding code changes
+- Every task in plan.md has corresponding code changes
 - Acceptance criteria from each task are satisfied
 - Tasks marked as completed actually pass their criteria (not just "code exists")
 - No tasks silently skipped or deferred without documentation
 - Dependency order from plan was respected (no broken assumptions)
 
 ### Deviation Classification
-- **Justified Improvement**: Better approach discovered during implementation. Document why it's better. Verify it still meets the spec. *(Acceptable — note in review)*
-- **Acceptable Trade-off**: Pragmatic simplification that doesn't harm quality. Document what was traded and why. *(Acceptable — note in review)*
-- **Problematic Departure**: Plan was ignored without good reason. Original approach may have been better. *(Flag for discussion — may block)*
+- JUSTIFIED IMPROVEMENT: Better approach discovered during implementation. Document why it's better. Verify it still meets the spec. (Acceptable — note in review)
+- ACCEPTABLE TRADE-OFF: Pragmatic simplification that doesn't harm quality. Document what was traded and why. (Acceptable — note in review)
+- PROBLEMATIC DEPARTURE: Plan was ignored without good reason. Original approach may have been better. (Flag for discussion — may block)
 
 ### File Structure
 - Files created match planned file structure (or deviations justified)
@@ -461,7 +438,7 @@ Each section includes what to check, common patterns to flag, and severity table
 
 ### Async/Await Correctness
 - Async functions properly awaited (no fire-and-forget without error handling)
-- Concurrent operations correctly combined (`Promise.all`, etc.)
+- Concurrent operations correctly combined (Promise.all, etc.)
 - Backpressure handled (producing faster than consuming)
 - Async resources cleaned up on cancellation/timeout
 - No blocking I/O in async contexts
@@ -493,10 +470,10 @@ Each section includes what to check, common patterns to flag, and severity table
 ## Area 13: Logging & Observability — Deep Checklist
 
 ### Log Levels
-- **ERROR**: genuine failures needing attention (NOT expected 404s)
-- **WARN**: degraded but handled conditions
-- **INFO**: significant business events
-- **DEBUG**: diagnostic, disabled in production
+- ERROR: genuine failures needing attention (NOT expected 404s)
+- WARN: degraded but handled conditions
+- INFO: significant business events
+- DEBUG: diagnostic, disabled in production
 
 ### Sensitive Data
 - No passwords, tokens, API keys, session IDs in logs
@@ -505,7 +482,7 @@ Each section includes what to check, common patterns to flag, and severity table
 - Connection strings sanitized
 
 ### Structured Logging
-- JSON/key-value format (not `console.log` strings)
+- JSON/key-value format (not console.log strings)
 - Correlation/request IDs for tracing
 - Consistent field names across codebase
 - Context enrichment (timestamp, service, environment)
@@ -536,7 +513,7 @@ Each section includes what to check, common patterns to flag, and severity table
 
 ### REST Conventions
 - Methods match semantics (GET/POST/PUT/PATCH/DELETE)
-- URLs noun-based, plural (`/users`)
+- URLs noun-based, plural (/users)
 - Status codes correct (201, 204, 404, 409)
 - Query params for filtering/sorting/pagination
 
@@ -573,7 +550,7 @@ No stack traces in production.
 
 ### Secrets
 - In env vars or secrets manager (not hardcoded)
-- `.env` in `.gitignore`, `.env.example` exists
+- .env in .gitignore, .env.example exists
 - Different secrets per environment
 - Rotatable without code deploy
 
@@ -581,7 +558,7 @@ No stack traces in production.
 - Validated at startup (fail fast)
 - Typed/parsed centrally (not raw strings)
 - Sensible documented defaults
-- No scattered `if prod` checks
+- No scattered if prod checks
 
 ### 12-Factor
 - Config externalized | Port configurable | Backing services configurable
@@ -600,7 +577,7 @@ No stack traces in production.
 ## Area 16: Dependency Audit — Deep Checklist
 
 ### Vulnerabilities
-- Known CVEs (run `npm audit`)
+- Known CVEs (run npm audit)
 - Lockfile committed and current
 - Post-install scripts reviewed
 
@@ -652,15 +629,15 @@ No stack traces in production.
 ---
 
 ## Area 18: Accessibility — Deep Checklist
-*Frontend/UI code only.*
+Frontend/UI code only.
 
 ### Semantic HTML
-- `<nav>`, `<main>`, `<button>` (not generic divs)
-- Headings h1→h2→h3 | Lists with `<ul>`/`<ol>`
+- <nav>, <main>, <button> (not generic divs)
+- Headings h1→h2→h3 | Lists with <ul>/<ol>
 
 ### ARIA
-- `aria-label`/`aria-labelledby` on unlabeled elements
-- `aria-live` for dynamic regions | `aria-hidden` on decorative
+- aria-label/aria-labelledby on unlabeled elements
+- aria-live for dynamic regions | aria-hidden on decorative
 
 ### Keyboard
 - All interactive elements Tab-reachable | Logical tab order
@@ -670,7 +647,7 @@ No stack traces in production.
 - 4.5:1 normal text, 3:1 large | Color not sole info carrier
 
 ### Forms
-- All inputs labeled | Required fields accessible | Errors via `aria-describedby`
+- All inputs labeled | Required fields accessible | Errors via aria-describedby
 
 | Issue | Severity |
 |---|---|

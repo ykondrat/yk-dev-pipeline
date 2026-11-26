@@ -1,7 +1,7 @@
 # Redis — Advanced Patterns
 
-> **When to load:** Load in the implementation agent when building rate limiters, job queues, pub/sub or streams-based messaging, leaderboards/sorted sets, Lua scripts, distributed locks, or when optimizing Redis throughput. Also useful to the code-review agent when reviewing concurrency/atomicity of Redis code.
-> **See also:** [databases-redis-core.md](databases-redis-core.md) — everyday usage: connections, key design, caching, sessions, security, resilience, testing.
+When to load: Load in the implementation agent when building rate limiters, job queues, pub/sub or streams-based messaging, leaderboards/sorted sets, Lua scripts, distributed locks, or when optimizing Redis throughput. Also useful to the code-review agent when reviewing concurrency/atomicity of Redis code.
+See also: [databases-redis-core.md](databases-redis-core.md) — everyday usage: connections, key design, caching, sessions, security, resilience, testing.
 
 ## Table of Contents
 
@@ -119,7 +119,7 @@ async function tokenBucket(
 const allowed = await tokenBucket('api:user:123', 60, 1); // 60 burst, 1/sec refill
 ```
 
-**Why Lua scripts for rate limiting:** Rate limiting involves read-modify-write operations
+Why Lua scripts for rate limiting: Rate limiting involves read-modify-write operations
 (check count, increment, compare to limit). Without atomicity, two concurrent requests can
 both read count=99, both increment to 100, and both pass a limit of 100 — allowing 101
 requests. Lua scripts execute atomically on the Redis server, preventing this race condition.
@@ -201,7 +201,7 @@ async function processQueue<T>(
 }
 ```
 
-**Why BRPOPLPUSH:** Without it, if your worker crashes after popping a job but before
+Why BRPOPLPUSH: Without it, if your worker crashes after popping a job but before
 completing it, the job is lost. BRPOPLPUSH atomically moves the job to a "processing"
 list. If the worker crashes, the job stays in the processing list and can be recovered
 by a cleanup process.
@@ -280,7 +280,7 @@ worker.on('completed', (job) => logger.info(`Job ${job.id} completed`));
 worker.on('failed', (job, err) => logger.error(`Job ${job?.id} failed`, { err }));
 ```
 
-**Why BullMQ over custom:** BullMQ handles everything you'd need to build yourself:
+Why BullMQ over custom: BullMQ handles everything you'd need to build yourself:
 retries with backoff, delayed jobs, repeatable jobs, rate limiting, concurrency control,
 stalled job recovery, priority queues, job progress tracking, and a dashboard (Bull Board).
 For anything beyond simple fire-and-forget, use BullMQ.
@@ -335,7 +335,7 @@ await publisher.publish('notifications', JSON.stringify({
 }));
 ```
 
-**Important:** A Redis connection in subscribe mode can ONLY receive messages — it cannot
+Important: A Redis connection in subscribe mode can ONLY receive messages — it cannot
 run other commands. Always use a separate connection for subscribers. Also, Redis pub/sub
 is fire-and-forget — if no subscriber is listening when a message is published, it's lost.
 For guaranteed delivery, use Redis Streams instead.
@@ -406,7 +406,7 @@ async function consumeStream(
 }
 ```
 
-**Why Streams over Pub/Sub:** Streams persist messages, support consumer groups (multiple
+Why Streams over Pub/Sub: Streams persist messages, support consumer groups (multiple
 consumers sharing the workload), track acknowledgments (unacknowledged messages are
 re-delivered), and allow replaying from any point in history. Use Pub/Sub for ephemeral
 notifications; use Streams for anything that needs reliability.
@@ -536,7 +536,7 @@ async function processExclusively(resourceId: string) {
 }
 ```
 
-**Why the Lua release script:** Without it, a slow worker could: (1) acquire lock, (2) take
+Why the Lua release script: Without it, a slow worker could: (1) acquire lock, (2) take
 longer than TTL, (3) lock expires, (4) another worker acquires the lock, (5) first worker
 finishes and deletes the NEW lock. The Lua script checks that we still own the lock before
 deleting it, preventing this race condition.
@@ -567,7 +567,7 @@ const users = results
   .map(([, val]) => JSON.parse(val as string) as User) ?? [];
 ```
 
-**Why pipelining:** Without pipelining, each command requires a full network round trip
+Why pipelining: Without pipelining, each command requires a full network round trip
 (send command → wait → receive response). With 100 commands at 1ms latency, that's 100ms.
 Pipelining batches all commands into a single write, then reads all responses together —
 100 commands at ~2ms total. Use pipelining whenever you have 3+ independent commands.
@@ -615,6 +615,6 @@ async function analyzeKeyspace(): Promise<Record<string, number>> {
 ioredis uses a single connection by default, which is sufficient for most applications
 because Redis commands are pipelined. You only need multiple connections for:
 
-- **Pub/Sub subscribers** (dedicated connection required)
-- **Blocking commands** (BRPOP, BLPOP — blocks the connection)
-- **Very high throughput** (>50k commands/sec — use cluster mode instead)
+- Pub/Sub subscribers (dedicated connection required)
+- BLOCKING COMMANDS (BRPOP, BLPOP — blocks the connection)
+- VERY HIGH THROUGHPUT (>50k commands/sec — use cluster mode instead)

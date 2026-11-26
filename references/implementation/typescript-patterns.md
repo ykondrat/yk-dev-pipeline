@@ -1,16 +1,16 @@
 # TypeScript Patterns
 
-> **When to load:** Load in the implementation or code-review agent whenever the task touches TypeScript code — type design, tsconfig, narrowing, generics, or utility types.
-> **See also:** [js-language-and-performance.md](js-language-and-performance.md) — modern JS language features, performance, and algorithms. [nodejs-patterns.md](nodejs-patterns.md) — Node.js runtime, project structure, and server-side patterns.
+When to load: Load in the implementation or code-review agent whenever the task touches TypeScript code — type design, tsconfig, narrowing, generics, or utility types.
+See also: [js-language-and-performance.md](js-language-and-performance.md) — modern JS language features, performance, and algorithms. [nodejs-patterns.md](nodejs-patterns.md) — Node.js runtime, project structure, and server-side patterns.
 
 ## Table of Contents
 - [Strict Mode — Always](#strict-mode--always)
-- [Avoid `any` — Use `unknown` Instead](#avoid-any--use-unknown-instead)
+- [Avoid any — Use unknown Instead](#avoid-any--use-unknown-instead)
 - [Discriminated Unions for State Modeling](#discriminated-unions-for-state-modeling)
 - [Type Guards for Safe Narrowing](#type-guards-for-safe-narrowing)
 - [Generics — Use Meaningfully, Not Everywhere](#generics--use-meaningfully-not-everywhere)
 - [Utility Types — Know the Built-ins](#utility-types--know-the-built-ins)
-- [`as const` and Template Literal Types](#as-const-and-template-literal-types)
+- [as const and Template Literal Types](#as-const-and-template-literal-types)
 
 ## Strict Mode — Always
 
@@ -25,13 +25,13 @@
 }
 ```
 
-**Why:** `strict: true` enables a family of checks (`strictNullChecks`, `strictFunctionTypes`,
-`strictBindCallApply`, `noImplicitAny`, `noImplicitThis`, `alwaysStrict`) that catch real bugs
-at compile time. `noUncheckedIndexedAccess` is especially valuable — it makes array/object
-index access return `T | undefined` instead of `T`, forcing you to handle the case where the
+Why: strict: true enables a family of checks (strictNullChecks, strictFunctionTypes,
+strictBindCallApply, noImplicitAny, noImplicitThis, alwaysStrict) that catch real bugs
+at compile time. noUncheckedIndexedAccess is especially valuable — it makes array/object
+index access return T | undefined instead of T, forcing you to handle the case where the
 key doesn't exist. This alone prevents a class of runtime errors.
 
-## Avoid `any` — Use `unknown` Instead
+## Avoid any — Use unknown Instead
 
 ```typescript
 // ❌ Bad — any disables all type checking downstream
@@ -51,10 +51,10 @@ function parseInput(data: unknown): string {
 }
 ```
 
-**Why:** `any` is a trapdoor — it silently disables type checking for everything it touches,
-and the unsafety propagates through every function that uses the value. `unknown` is the
+Why: any is a trapdoor — it silently disables type checking for everything it touches,
+and the unsafety propagates through every function that uses the value. unknown is the
 type-safe counterpart: it accepts any value but forces you to narrow it before using it.
-The only legitimate uses of `any` are in type assertions for library interop where the
+The only legitimate uses of any are in type assertions for library interop where the
 types are genuinely wrong, and they should always have a comment explaining why.
 
 ## Discriminated Unions for State Modeling
@@ -90,10 +90,10 @@ function handleResponse(response: ApiResponse) {
 }
 ```
 
-**Why:** Discriminated unions make impossible states unrepresentable. Instead of having to
+Why: Discriminated unions make impossible states unrepresentable. Instead of having to
 reason about which combinations of booleans and nulls are valid, each state is a single
 object with exactly the fields that make sense for that state. TypeScript's narrowing
-ensures you can only access `error` in the error state and `data` in the success state.
+ensures you can only access error in the error state and data in the success state.
 This eliminates an entire class of bugs where code accesses data that doesn't exist in
 the current state.
 
@@ -123,9 +123,9 @@ const config = loadConfig();
 assertDefined(config, 'Config file not found'); // narrows to NonNullable<Config>
 ```
 
-**Why:** Type guards let you create reusable narrowing logic that TypeScript understands.
-Without them, you end up with repeated `if (x !== null)` checks or unsafe type assertions.
-Assertion functions (`asserts`) are particularly useful at function boundaries — they narrow
+Why: Type guards let you create reusable narrowing logic that TypeScript understands.
+Without them, you end up with repeated if (x !== null) checks or unsafe type assertions.
+Assertion functions (asserts) are particularly useful at function boundaries — they narrow
 the type AND throw if the assertion fails, combining validation and type narrowing in one step.
 
 ## Generics — Use Meaningfully, Not Everywhere
@@ -159,7 +159,7 @@ function merge<T extends object>(target: T, source: Partial<T>): T {
 }
 ```
 
-**Why:** Generics are valuable when they create a relationship — between input and output,
+Why: Generics are valuable when they create a relationship — between input and output,
 between multiple parameters, or between a function and its caller. If a generic parameter
 is only used once, or if replacing it with a concrete type loses nothing, it's adding
 complexity without value. The test: "Does this generic help TypeScript infer something
@@ -194,12 +194,12 @@ type FrozenConfig = Readonly<Config>;
 type ResolvedData = Awaited<ReturnType<typeof fetchData>>;
 ```
 
-**Why:** Built-in utility types eliminate entire categories of manual type definitions.
-They're also more maintainable — `Omit<User, 'password'>` automatically updates when
-`User` changes, while a manually defined `PublicUser` would need manual updating.
+Why: Built-in utility types eliminate entire categories of manual type definitions.
+They're also more maintainable — Omit<User, 'password'> automatically updates when
+User changes, while a manually defined PublicUser would need manual updating.
 Know these cold; they're the vocabulary of TypeScript type manipulation.
 
-## `as const` and Template Literal Types
+## as const and Template Literal Types
 
 ```typescript
 // as const — create narrow literal types from values
@@ -220,7 +220,7 @@ type Getter<T extends string> = `get${Capitalize<T>}`;
 type Setter<T extends string> = `set${Capitalize<T>}`;
 ```
 
-**Why:** `as const` bridges the gap between runtime values and compile-time types,
+Why: as const bridges the gap between runtime values and compile-time types,
 letting you define constants once and derive types from them. This is the "single source
 of truth" principle applied to types — no chance of the type and the value getting out
 of sync. Template literal types extend this to string patterns, enabling type-safe event
