@@ -9,7 +9,7 @@ description: >
 model: opus
 tools: Read, Grep, Glob, WebSearch, WebFetch, Bash, Edit, Write, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__computer, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__javascript_tool
 effort: max
-maxTurns: 50
+maxTurns: 80
 memory: project
 color: blue
 ---

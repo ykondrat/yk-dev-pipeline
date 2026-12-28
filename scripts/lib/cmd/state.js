@@ -12,6 +12,11 @@
 //   devpipe state init --project N --phases a,b [--current p]
 //                      [--tdd true|false]
 //
+// Two side effects keep `devpipe next` right:
+//   - a phase's first write without a status starts it (in-progress)
+//   - implementation set to completed reopens the blocked phase as pending,
+//     so the review or test run happens again before another fix round
+//
 // Every write is validated against pipeline-state.schema.json first and
 // refused (exit 1) if invalid — the file on disk is never left in an invalid
 // state.
@@ -43,6 +48,12 @@ const PHASES = [
   'documentation',
 ];
 const ROOT_SCOPE = 'root';
+// Phases that send work back to implementation when blocked. Testing is
+// checked first: a blocked test run wins over a blocked review.
+const FIX_LOOPS = [
+  { phase: 'testing', mode: 'test-fix', file: 'fix-test-plan.md' },
+  { phase: 'code-review', mode: 'fix', file: 'review.md' },
+];
 const UNKNOWN_VERSION = '0.0.0';
 const VERSION_RE = /Current:\s*([0-9.]+[0-9])/;
 const ASSIGNMENT_RE = /^([^=+]+)(\+?)=(.*)$/s;
@@ -120,10 +131,10 @@ const readStdinPatch = () => {
 const isTerminalStatus = (status) =>
   status === 'completed' || status === 'blocked';
 
-// Fill the timestamps a writer would otherwise forget.
-const withTimestamps = (phaseState) => {
-  if (!phaseState || !phaseState.status) return phaseState;
+// Fill the status and timestamps a writer would otherwise forget.
+const withDefaults = (phaseState) => {
   const stamped = { ...phaseState };
+  if (!stamped.status) stamped.status = 'in-progress';
   if (stamped.status === 'in-progress' && !stamped.started_at) {
     stamped.started_at = isoNow();
   }
@@ -161,6 +172,20 @@ const withScope = (state, scope, node) => {
   const phases = { ...(state.phases || {}) };
   phases[scope] = node;
   return { ...state, phases };
+};
+
+// The fix is done, so the phase that asked for it has to run again. Its
+// fix_round stays: it counts the rounds towards the cap.
+const reopenBlockedPhase = (state) => {
+  const phases = state.phases;
+  const isBlocked = ({ phase }) =>
+    Boolean(phases[phase]) && phases[phase].status === 'blocked';
+  const loop = FIX_LOOPS.find(isBlocked);
+  if (!loop) return state;
+  const reopened = { ...phases[loop.phase], status: 'pending' };
+  delete reopened.started_at;
+  delete reopened.completed_at;
+  return withScope(state, loop.phase, reopened);
 };
 
 const runValidate = (ctx) => {
@@ -215,10 +240,20 @@ const runInit = (ctx) => {
   if (write(ctx.file, fresh)) emit({ ok: true, file: ctx.file, state: fresh });
 };
 
+// setsStatus: this write names the status itself, not only other fields.
 const updatedScope = (ctx, scope) => {
   const current = scopeOf(ctx.state, scope);
-  if (ctx.action === 'merge') return deepMerge(current, readStdinPatch());
-  return applyAssignments(current, ctx.rest.slice(1));
+  if (ctx.action === 'merge') {
+    const patch = readStdinPatch();
+    const updated = deepMerge(current, patch);
+    return { updated, setsStatus: 'status' in patch };
+  }
+  const pairs = ctx.rest.slice(1);
+  const isStatus = (pair) => parseAssignment(pair).keys[0] === 'status';
+  return {
+    updated: applyAssignments(current, pairs),
+    setsStatus: pairs.some(isStatus),
+  };
 };
 
 const runUpdate = (ctx) => {
@@ -232,9 +267,12 @@ const runUpdate = (ctx) => {
   }
   assertScope(scope);
   const isRoot = scope === ROOT_SCOPE;
-  const updated = updatedScope(ctx, scope);
-  const node = isRoot ? updated : withTimestamps(updated);
-  if (!write(ctx.file, withScope(ctx.state, scope, node))) return;
+  const { updated, setsStatus } = updatedScope(ctx, scope);
+  const node = isRoot ? updated : withDefaults(updated);
+  const isFixDone =
+    scope === 'implementation' && setsStatus && node.status === 'completed';
+  const merged = withScope(ctx.state, scope, node);
+  if (!write(ctx.file, isFixDone ? reopenBlockedPhase(merged) : merged)) return;
   emit({ ok: true, file: ctx.file, [scope]: isRoot ? undefined : node });
 };
 
@@ -264,4 +302,4 @@ const run = (args) => {
   handler(ctx);
 };
 
-module.exports = { run, check, PHASES };
+module.exports = { run, check, PHASES, FIX_LOOPS };

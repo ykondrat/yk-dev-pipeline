@@ -8,7 +8,7 @@ All paths are under ${CLAUDE_PLUGIN_ROOT}/references/.
 
 | Topic                                                                        | File → section            |
 |------------------------------------------------------------------------------|---------------------------|
-| Rules every agent follows: user relay, git, state, missing tools, code graph | shared/guardrails.md (67) |
+| Rules every agent follows: user relay, git, state, missing tools, code graph, batching calls | shared/guardrails.md (87) |
 
 ## Writing code (implementation, review)
 
@@ -46,9 +46,11 @@ All paths are under ${CLAUDE_PLUGIN_ROOT}/references/.
 | Topic                                                                       | File → section                                               |
 |-----------------------------------------------------------------------------|--------------------------------------------------------------|
 | Deep checklists for the 18 review areas                                     | code-review/review-checklists.md (682) → ## Area {N}: {Name} |
-| Reviewer method: calibration, read-only range, output shape, verdict        | code-review/reviewer-guidelines.md (179)                     |
+| Reviewer method: calibration, read-only range, verdict (not the output shape) | code-review/reviewer-guidelines.md (179)                     |
 | Handling feedback on a review: verify, push back, no performative agreement | code-review/review-reception.md (228)                        |
 | How a review is requested (BASE/HEAD, context to pass)                      | code-review/requesting-review.md (99)                        |
+
+The structure of review.md comes only from ${CLAUDE_PLUGIN_ROOT}/examples/review.example.md.
 
 ## Other phases
 

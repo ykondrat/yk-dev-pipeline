@@ -31,6 +31,7 @@ const { stdout } = require('node:process');
 const render = require('./lib/render');
 const { findStateFile, loadState } = require('./lib/state');
 const parsers = require('./lib/artifacts');
+const { readEntries, isQuickRun } = require('./lib/transcript');
 
 const RENDERERS = {
   brainstorm: require('./lib/phases/brainstorm'),
@@ -150,7 +151,6 @@ const ARTIFACT_LOADERS = {
   planning: (dir) => ({ plan: parsers.parsePlan(read(dir, 'plan.md')) }),
   'code-review': (dir) => ({
     review: parsers.parseReview(read(dir, 'review.md')),
-    fixPlan: parsers.parseFixPlan(read(dir, 'fix-plan.md')),
   }),
   testing: (dir) => ({
     testReport: parsers.parseTestReport(read(dir, 'test-report.md')),
@@ -286,6 +286,11 @@ const hookPhase = (input) => {
   return Object.hasOwn(render.PHASE_META, agent) ? agent : null;
 };
 
+// A /quick run is not a phase, so an old phase summary must not follow it.
+const isQuickHook = (input) =>
+  Boolean(input.agent_transcript_path) &&
+  isQuickRun(readEntries(input.agent_transcript_path));
+
 const isPhaseFinished = (state, phase) => {
   const ps = state && state.phases && state.phases[phase];
 
@@ -306,7 +311,7 @@ const runHook = () => {
   const input = readHookInput();
   if (!input) return;
   const phase = hookPhase(input);
-  if (!phase) return;
+  if (!phase || isQuickHook(input)) return;
   const opts = { ...DEFAULT_OPTIONS, phase, cwd: input.cwd || null };
   const summary = buildSummary(opts, render.makeColors(false));
   if (summary.code !== 0 || !isPhaseFinished(summary.state, phase)) return;

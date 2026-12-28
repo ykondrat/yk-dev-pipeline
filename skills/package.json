@@ -1,6 +1,6 @@
 {
   "name": "dev-pipeline",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "6-phase JS/TS development pipeline for Claude Code - from brainstorm (or investigation) to documentation. Agent-first orchestrator, schema-validated state, slash commands.",
   "keywords": [
     "claude-skill",
@@ -24,7 +24,7 @@
     {
       "name": "dev-pipeline",
       "path": "SKILL.md",
-      "description": "Agent-first orchestrator — invokes the 7 phase agents via the Task tool, runs parallel code review, manages schema-validated pipeline-state.json",
+      "description": "Agent-first orchestrator — invokes the 7 phase agents via the Task tool, runs code review, manages schema-validated pipeline-state.json",
       "phase": "all"
     },
     {

@@ -3,8 +3,8 @@ name: dev-pipeline
 description: >
   Agent-first orchestrator for the 6-phase JS/TS development pipeline: brainstorm
   (or investigation), planning, implementation, code-review, testing,
-  documentation. Invokes the 7 phase agents via the Task tool, runs parallel code
-  review, and manages pipeline-state.json against the v3.3.0 schema. Agents run in
+  documentation. Invokes the 7 phase agents via the Task tool
+  and manages pipeline-state.json against the v3.4.0 schema. Agents run in
   isolated context windows with scoped tools and per-phase model selection.
   Semi-automatic — suggests the next step, the user confirms. Triggers on:
   "start a new project", "build me a...", "let's develop...", "new feature",
@@ -16,8 +16,7 @@ description: >
   "there's an error", "help me fix", "figure out why", "what's wrong with",
   "clean up this code", "improve this", "modernize", "start developing",
   "let's get started", "I have an idea for", "set up a project", "scaffold",
-  "prototype", "memory leak", "crashing", "regression", "flaky", "parallel code
-  review", or any request to build, fix, or improve a JS/TS application.
+  "prototype", "memory leak", "crashing", "regression", "flaky", or any request to build, fix, or improve a JS/TS application.
 metadata:
   recommended_model: sonnet
   orchestration_mode: agents
@@ -47,7 +46,7 @@ unavailable, stop and report it (Preflight step 1) — never run phases inline.
 [1a. Brainstorm] ─┐
                   ├→ [2. Planning] → [3. Implementation] → [4. Code Review] → [5. Testing] → [6. Documentation]
 [1b. Investigation]┘       ↓                 ↓                    ↓                  ↓                ↓
-                        plan.md         working code        review.md + fix-plan   test-report.md    README + docs/
+                        plan.md         working code        review.md              test-report.md    README + docs/
        ↓                                                         ↓ (if blocked)
     spec.md                                                 back to Implementation
 ```
@@ -59,13 +58,13 @@ in pipeline-state.json.
 
 | Phase             | Agent            | Model  | Scoped tools                                                 |
 |-------------------|------------------|--------|--------------------------------------------------------------|
-| 1a. Brainstorm    | brainstorm     | opus   | Read, Grep, Glob, WebSearch, WebFetch, Bash, Edit, Write     |
+| 1a. Brainstorm    | brainstorm     | opus   | Read, Grep, Glob, WebSearch, WebFetch, Bash, Edit, Write, Chrome |
 | 1b. Investigation | investigation  | opus   | Read, Grep, Glob, WebSearch, WebFetch, Bash, Write, Context7 (no Edit) |
-| 2. Planning       | planning       | sonnet | Read, Grep, Glob, Write, Edit                                |
-| 3. Implementation | implementation | sonnet | Read, Grep, Glob, Bash, Edit, Write                          |
+| 2. Planning       | planning       | sonnet | Read, Grep, Glob, Bash, Write, Edit                          |
+| 3. Implementation | implementation | sonnet | Read, Grep, Glob, Bash, Edit, Write, WebSearch, WebFetch, Context7 |
 | 4. Code Review    | code-review    | opus   | Read, Grep, Glob, Bash, Write (no Edit)                      |
 | 5. Testing        | testing        | sonnet | Read, Grep, Glob, Bash, Edit, Write                          |
-| 6. Documentation  | documentation  | sonnet | Read, Grep, Glob, Write, Edit                                |
+| 6. Documentation  | documentation  | sonnet | Read, Grep, Glob, Bash, Write, Edit                          |
 
 See ${CLAUDE_PLUGIN_ROOT}/FRONTMATTER.md for which frontmatter
 fields are authoritative vs advisory.
@@ -174,6 +173,12 @@ shortener") keep brainstorm; bugs always go to investigation. On START AT PLANNI
 select planning → documentation (unless narrowed) and use the Planning (short path)
 prompt. Never take the short path without asking.
 
+Quick change. If the request is so small that it needs no plan (up to 3 source files, no new
+dependency, nothing in authentication, payments, migrations or a public API contract; e.g. a
+typo, a config value, a small fix with a known cause), add a third option to that question:
+"Quick change: one agent, one check, no spec, plan or review". If the user picks it, Read
+${CLAUDE_PLUGIN_ROOT}/commands/quick.md and follow it with their request; create no state.
+
 ### 2. Initialize State
 
 For a filled example, Glob **/examples/pipeline-state.example.json (investigation
@@ -189,7 +194,7 @@ Result:
 {
   "project_name": "{derived}",
   "created_at": "{ISO}",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "orchestration_mode": "agents",
   "selected_phases": ["{phases from Step 1}"],
   "current_phase": "{first selected phase}",
@@ -211,7 +216,7 @@ Relay protocol. Agents are subagents: no AskUserQuestion, and the user never see
 transcript. Each ends its turn with:
 
 ```
-STATUS: DONE | NEEDS_INPUT | BLOCKED
+STATUS: DONE | NEEDS_INPUT | BLOCKED | CHECKPOINT
 QUESTIONS:            (NEEDS_INPUT only)
 1. <question> — options: <A> / <B>
 ARTIFACT: <paths or "none">
@@ -227,8 +232,19 @@ ARTIFACT: <paths or "none">
   earlier steps."
 - DONE → section 5.
 - BLOCKED → show the reason, ask the user how to proceed.
-- No status block → NEEDS_INPUT if it ends with a question, else DONE (check state in
-  section 5).
+- CHECKPOINT (implementation only) → planned handover, not a problem. Check that
+  last_completed_task moved, tell the user in one line ("6 of 14 tasks done, continuing"),
+  and start a NEW implementation agent with "Mode: resume" plus the agent's one-line note.
+  Don't ask the user and don't resume the old agent: the point is a fresh context. If
+  last_completed_task didn't move, ask the user.
+- Turn limit → the result says it is partial or that the agent reached its turn limit. The
+  work is NOT finished, whatever its text says. Don't ask the user: resume the SAME agent at
+  once with SendMessage: "You reached the turn limit. Continue from where you stopped; don't
+  redo finished work." Ask the user only when the same agent hits the limit twice in a row
+  with no progress in between (no new state fields, changed files or artifact).
+- No status block and no turn limit → NEEDS_INPUT if it ends with a question. Otherwise ask
+  the same agent with SendMessage to finish and end with its STATUS block; never assume
+  DONE.
 
 Invocation template:
 ```
@@ -242,8 +258,7 @@ read {cwd}/graphify-out/GRAPH_REPORT.md, or run `graphify query \"…\"` to expl
 
 Execute the full {phase} process. Update pipeline-state.json only with
 `devpipe state set|merge {phase} …` (it validates against the schema).
-End every turn with the STATUS block (DONE / NEEDS_INPUT / BLOCKED) from your
-governance rule 2 — you can't ask the user directly; the orchestrator relays.
+End every turn with the STATUS block from guardrails §1 — you can't ask the user directly; the orchestrator relays.
 ```
 
 Per-phase prompt additions:
@@ -252,12 +267,11 @@ Per-phase prompt additions:
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | Brainstorm             | "This is a new project. The user wants to build: {user request}"                                                                             |
 | Investigation          | "Mode: fresh. The user wants to fix/debug: {user description}. {If code graph: read GRAPH_REPORT.md; graphify query/path strongly recommended for tracing the affected area}" |
-| Investigation (re-entry) | "Mode: re-investigation. The fix from spec.md was implemented but {symptom} persists. Read spec.md, the prior investigation report, fix-plan.md / fix-test-plan.md and test-report.md; keep hypothesis IDs stable and append to the existing report." |
+| Investigation (re-entry) | "Mode: re-investigation. The fix from spec.md was implemented but {symptom} persists. Read spec.md, the prior investigation report, review.md / fix-test-plan.md and test-report.md; keep hypothesis IDs stable and append to the existing report." |
 | Planning               | "Read spec.md at {cwd}/spec.md and the design doc OR INVESTIGATION REPORT listed in pipeline-state.json."                                |
 | Planning (short path)  | "Short path: no brainstorm ran. The user's request: {request verbatim, plus any ticket/spec text or file paths they gave}. Write a minimal spec.md from it, confirm it with the user, then plan." |
-| Implementation         | "Read plan.md at {cwd}/plan.md. Mode: {fresh \| resume \| fix \| test-fix}. TDD mode: {on \| off}. {If fix: Read fix-plan.md} {If test-fix: Read fix-test-plan.md}" |
-| Code Review            | "Review all source code. Read spec.md, plan.md for compliance checking."                                                                     |
-| Code Review (parallel) | See "Parallel Code Review" below                                                                                                             |
+| Implementation         | "Read plan.md at {cwd}/plan.md. Mode: {fresh \| resume \| fix \| test-fix}. TDD mode: {on \| off}. {If fix: Read review.md} {If test-fix: Read fix-test-plan.md}" |
+| Code Review            | "Review the change. Read spec.md, plan.md for compliance checking." plus the additions in section 4 when they apply |
 | Testing                | "Read spec.md, plan.md, review.md for test derivation. Build on existing TDD tests."                                                         |
 | Documentation          | "Generate docs from actual code. Read spec.md, plan.md, review.md, test-report.md. Mode: {full \| update}."                                  |
 
@@ -267,54 +281,18 @@ watch it fail, then write minimal code to pass (Red-Green-Refactor). Higher conf
 a bit slower. [Yes / No]". Store it as top-level tdd (boolean) and pass "TDD mode:
 on|off". Fix, test-fix and resume runs reuse it.
 
-### 4. Parallel Code Review
+### 4. Code Review
 
-Default for the code-review phase: 3 code-review agents at once, all three Agent calls
-in ONE message:
+ONE code-review agent does the whole review and writes ONE document, review.md. Don't split
+the review between agents and don't merge reports. The agent runs devpipe review-pack
+itself (scope, checks and diff in one file), so don't collect any of that for it.
 
-```
-Agent 1 — Security Focus: Areas 2, 12, 15, 16, 17
-  → write to review-security.md
+- Limited review (security, quality or compliance): the same single agent; add "Limit the
+  review to the {group} area group" to its prompt.
+- Re-review after a fix round: add "Re-review: run devpipe review-pack --since-review and
+  check the previous findings first".
 
-Agent 2 — Quality Focus: Areas 1, 3, 4, 5, 6, 7, 8
-  → write to review-quality.md
-
-Agent 3 — Compliance Focus: Areas 9, 10, 11, 13, 14, 18
-  → write to review-compliance.md
-```
-
-Each focus agent writes only its focus file and skips its user-validation gate and
-state update (see the focused-mode note in ${CLAUDE_PLUGIN_ROOT}/agents/code-review.md).
 Severity levels: 🔴 Critical, 🟡 Major, 🔵 Minor, ⚪ Nitpick.
-
-Re-check blocking findings. When all three return, run devpipe findings merge --out
-findings.json yourself and take every kept critical or major finding (the ones that
-would start a fix round). Group them by file and launch one cheap read-only verifier per
-file, in parallel in one message (subagent_type: "Explore", model: "haiku"; at most 8
-files — beyond that verify the 8 highest-severity files and keep the rest as reported):
-
-```
-Verify these code-review findings against the code. Read-only — change nothing.
-Working directory: {cwd}. File: {file}.
-{for each finding: id, severity, line, title, one-line description}
-For each finding answer exactly: {id}: CONFIRMED | REJECTED — {one-line reason citing the code}.
-REJECTED only if the code clearly doesn't have the problem (wrong line, already handled,
-unreachable, pre-existing and untouched by this change).
-```
-
-Consolidation. Invoke one more code-review agent in consolidation mode with the three
-focus-file paths and the REJECTED ids + reasons (it drops them from review.md, lists
-them under "Rejected on re-check" and doesn't count them). Do NOT merge, validate or
-update state yourself. Instruct it to:
-
-1. Merge with devpipe findings merge (dedupe by file + line + category, highest
-   severity and confidence kept, confidence < 80 dropped).
-2. Write the merged review.md and fix-plan.md and compute the overall verdict.
-3. RUN ITS USER-VALIDATION GATE on the consolidated review, then update
-   pipeline-state.json and delete the three focus files.
-
-Fallback: if parallel invocation fails, run one code-review agent for a comprehensive
-full review (it runs its own validation gate).
 
 ### 5. Result Verification
 
@@ -348,15 +326,18 @@ Run devpipe next. It returns the next action (invoke | resume | done | end | sta
 fix-loop-cap) with phase, mode, reason and missing prerequisites, applying the rules
 below, selected_phases and section 7. Present it as a suggestion with AskUserQuestion —
 NEVER invoke automatically, unless the user said "run the whole pipeline without
-asking".
+asking". Checkpoints and turn limits (section 3) are the same phase: continue without asking.
 
 What it computes (reference):
 - Order: [brainstorm | investigation, planning, implementation, code-review, testing,
   documentation]; next = the first pending phase in selected_phases after the current one.
+- Implementation in progress → resume (a new agent in resume mode after a checkpoint).
 - Fix loop (overrides selected_phases): code-review blocked → implementation FIX MODE,
   then re-review the diff; testing blocked → implementation TEST-FIX MODE, then re-test.
   Record the round first: devpipe state set {blocked phase} fix_round={fix_round}. If
-  the result has escalate, invoke implementation with model: "opus" for that round.
+  the result has escalate, invoke implementation with model: "opus" for that round. When
+  implementation is completed again, devpipe state sets the blocked phase to pending and
+  next returns it with mode rerun: tell that agent it is a re-review / re-test.
 - fix-loop-cap (blocked more than 3 times): no new round. Record the open findings in
   the blocked phase's parked_findings with a reason each, tell the user, offer
   re-investigation or continuing with the findings parked.
@@ -376,7 +357,7 @@ Before invoking an agent, check its inputs (devpipe next reports what's missing)
 | Planning | spec.md; brainstorm or investigation completed | Offer brainstorm/investigation |
 | Planning (short path) | the user chose "Start at planning" | Fall back to brainstorm if the request turns out vague |
 | Implementation | plan.md; planning completed | Offer planning |
-| Implementation (fix / test-fix) | fix-plan.md + code-review blocked / fix-test-plan.md + testing blocked | Offer re-review / re-test |
+| Implementation (fix / test-fix) | review.md + code-review blocked / fix-test-plan.md + testing blocked | Offer re-review / re-test |
 | Investigation (re-entry) | prior report + spec.md; repeated fix loop | Fresh investigation |
 | Code Review / Testing / Documentation | source files; previous phase completed OR standalone | Run standalone if code exists |
 
@@ -395,7 +376,7 @@ phase. Otherwise:
 | "Fix this bug" / "debug" / "refactor" / "slow" / "tech debt" | investigation |
 | "I have a spec, let's plan" | planning |
 | "Start coding" (with plan.md) | implementation |
-| "Review this code" | parallel code review (section 4) |
+| "Review this code" | code review (section 4) |
 | "Write tests" / "Generate docs" | testing / documentation |
 | an explicit phase name | that phase |
 | "Continue" / "Next step" | section 6 from the current state |
@@ -408,7 +389,8 @@ Slash-command arguments (/start, /continue and /review hand off here):
 |--------------------------|--------|
 | {request text} (/start) | Fresh run: Preflight → Phase Selection → Initialize State → first agent. |
 | continue [note]        | Resume path: Preflight (refresh a recorded graph, don't re-offer), then section 6 from the current state. Pass note to the next agent. |
-| review {mode}          | Code-review only. parallel (default) → section 4; full → one reviewer, all areas; security/quality/compliance → one focus reviewer; diff → add "Diff mode" to the reviewer prompt. If no pipeline-state.json exists, create a minimal one with selected_phases: ["code-review"] and current_phase: "code-review" first. |
+| {small change} (/quick) | Not a pipeline run: commands/quick.md handles it alone, also while a pipeline is in progress. It never touches the state. |
+| review {mode}          | Code-review only. full (default) → section 4, all areas; security/quality/compliance → section 4, limited review. diff and parallel (older names) → same as full. If no pipeline-state.json exists, create a minimal one with selected_phases: ["code-review"] and current_phase: "code-review" first. |
 
 ### 9. Pipeline Health Check
 

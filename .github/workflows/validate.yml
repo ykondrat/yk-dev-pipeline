@@ -21,6 +21,9 @@ jobs:
       - name: Validate plugin structure
         run: node scripts/validate-plugin.js
 
+      - name: Test the CLI and hooks
+        run: node --test tests/*.test.js
+
       - name: Smoke-test the CLI
         run: |
           node scripts/devpipe.js state validate --file examples/pipeline-state.example.json

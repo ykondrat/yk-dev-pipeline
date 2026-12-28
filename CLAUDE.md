@@ -25,11 +25,11 @@ This repo is a **flat single-plugin layout**: the repo root *is* the plugin. It'
 - **`agents/`** — **Independent phase agents** (v3.0). Each agent runs in its own context window with scoped tools:
   - `brainstorm.md` — Opus, full tools + web research, blue
   - `investigation.md` — Opus, no Edit (investigate-only), purple
-  - `planning.md` — Sonnet, Read/Write/Edit, green
-  - `implementation.md` — Sonnet, full tools, maxTurns 100, orange
+  - `planning.md` — Sonnet, Read/Write/Edit/Bash, green
+  - `implementation.md` — Sonnet, full tools, maxTurns 150, checkpoint after 6 tasks, orange
   - `code-review.md` — Opus, no Edit (read-only review), red
   - `testing.md` — Sonnet, full tools, maxTurns 80, yellow
-  - `documentation.md` — Sonnet, Read/Write/Edit, cyan
+  - `documentation.md` — Sonnet, Read/Write/Edit/Bash, cyan
   - **Only phase agents may live in `agents/`** — every `.md` there is loaded as an agent (a doc there becomes a phantom agent; `validate-plugin.js` checks this).
 - `FRONTMATTER.md` (repo root) — what each agent frontmatter field does and how Claude Code applies it.
 - **`references/`** — **Shared reference library**. Loaded on demand by the phase agents via the Read tool. All reference content lives here, deduplicated:
@@ -39,9 +39,9 @@ This repo is a **flat single-plugin layout**: the repo root *is* the plugin. It'
   - `references/code-review/` — 4 files: `review-checklists.md`, `reviewer-guidelines.md` (senior-reviewer method: calibration, read-only git-range, verdict), `review-reception.md` (handling feedback on a review — verify, push back, no performative agreement), `requesting-review.md`
   - `references/testing/` — 3 files: `test-patterns.md`, `test-driven-development.md` (strict TDD methodology — loaded by implementation when `tdd` mode is on), `testing-anti-patterns.md`
   - `references/documentation/doc-templates.md`
-- **`commands/`** — **Slash commands** — `/start`, `/continue`, `/status`, `/review`, `/reset`. Each is a markdown file with YAML frontmatter defining the command.
-- **`bin/devpipe`** — on the Bash tool's PATH when the plugin is installed; runs `scripts/devpipe.js`. Subcommands (all print compact JSON): `state validate|get|set|merge|init` (schema-validated state writes — agents never hand-edit the state), `next` (next action incl. fix-loop cap), `preflight` (all preflight checks with codes like `NO_AGENTS`, `GRAPH_UNRECORDED`), `stack`, `gate fast|final [--record <phase>]` (quality gate, prints only failure lines), `plan list|task|next-batch`, `review-scope` (base + changed files incl. uncommitted), `findings merge` (dedupe reviewer findings, drop confidence < 80), `coverage`, `doc-drift`. Code in `scripts/lib/cmd/*.js`.
-- **`hooks/hooks.json`** — plugin hooks: `SubagentStop` → `summary.js --hook` (shows each finished phase's summary to the user as a system message); `PreToolUse` Bash → `git-guard.js` (blocks `git add/commit/stash/…` inside pipeline agents — the pipeline never commits).
+- **`commands/`** — **Slash commands** — `/start`, `/quick`, `/continue`, `/status`, `/review`, `/reset`. Each is a markdown file with YAML frontmatter defining the command.
+- **`bin/devpipe`** — on the Bash tool's PATH when the plugin is installed; runs `scripts/devpipe.js`. Subcommands (compact JSON unless noted): `state validate|get|set|merge|init` (schema-validated state writes — agents never hand-edit the state), `next` (next action incl. fix-loop cap), `preflight` (all preflight checks with codes like `NO_AGENTS`, `GRAPH_UNRECORDED`), `stack`, `gate fast|final [--record <phase>]` (quality gate, prints only failure lines), `plan list|task|next-batch`, `review-scope` (base + changed files incl. uncommitted), `review-pack` (scope + check results + full diff in one temp file for the reviewer), `coverage`, `doc-drift`, `stats` (a table: time, turns and tokens per phase, effort and model, from the local Claude Code transcripts). Code in `scripts/lib/cmd/*.js`.
+- **`hooks/hooks.json`** — plugin hooks: `SubagentStop` → `summary.js --hook` (shows each finished phase's summary to the user as a system message); `PreToolUse` Bash → `git-guard.js` (blocks `git add/commit/stash/checkout/…` inside pipeline agents — the pipeline never commits).
 - **`scripts/`** — **Zero-dependency Node helper CLIs** (run via `node scripts/<x>.js`):
   - `select-phases.js` — phase picker. Non-interactive: `--preset a|b|c|d`, `--phases …`, `--entry brainstorm|investigation|none`; rejects brainstorm + investigation together.
   - `summary.js` — **work-summary** renderer: reads `pipeline-state.json` (+ parses the phase's artifact files) and prints a per-phase summary with a pipeline-progress footer. Runs from the `SubagentStop` hook (`--hook`), from `/status` (`--all`), and as the orchestrator's paste-in fallback. Flags: `--all`, `--cwd`, `--state <file>`, `--hook`, `--color=auto|always|never`, `--ascii`, `--no-artifacts`. Exit 1 = no state, 2 = unknown phase.
@@ -54,9 +54,9 @@ This repo is a **flat single-plugin layout**: the repo root *is* the plugin. It'
 - **`evals/`** — `claude plugin eval` suite for the orchestrator's decisions (short-path offer, bug → investigation, unrecorded graph, review finds a planted bug). See `evals/README.md`. Run it before and after any prompt shortening.
 - **`pipeline-state.schema.json`** — **Canonical JSON Schema (draft-07)** for `pipeline-state.json`. Every phase agent validates its state updates against this schema. Documents the verdict → status mapping.
 - **`skills/`** — Two skills:
-  - `skills/SKILL.md` — **Agent orchestrator** (`dev-pipeline`). Invokes the 7 phase agents via the Task tool, coordinates parallel code review, and manages schema-validated `pipeline-state.json`. Requires the plugin installed with agents available via the Task tool; if they are not, it stops and reports the limitation rather than running phases inline.
+  - `skills/SKILL.md` — **Agent orchestrator** (`dev-pipeline`). Invokes the 7 phase agents via the Task tool, relays questions, continues agents that hit their turn limit, and manages schema-validated `pipeline-state.json`. Requires the plugin installed with agents available via the Task tool; if they are not, it stops and reports the limitation rather than running phases inline.
   - `skills/code-graph/SKILL.md` — **`code-graph`** (standalone). Builds and queries a codebase knowledge graph with [Graphify](https://github.com/Graphify-Labs/graphify) (a local Python CLI, `graphifyy` on PyPI). Preflight ensures the Graphify CLI is installed — running `scripts/ensure-graphify.js` to install it if missing — then builds the graph and answers questions via `graphify query/explain/path`. Independent of the pipeline; named `code-graph` (not `graphify`) to avoid colliding with Graphify's own bundled `/graphify` skill.
-- `examples/` — Example artifacts: `pipeline-state.example.json`, `pipeline-state-investigation.example.json`, `plan.example.md`, `review.example.md`, `fix-plan.example.md`, `fix-test-plan.example.md`, `test-report.example.md`.
+- `examples/` — Example artifacts: `pipeline-state.example.json`, `pipeline-state-investigation.example.json`, `plan.example.md`, `review.example.md`, `fix-test-plan.example.md`, `test-report.example.md`.
 - `TESTING.md` — **Testing guide**: test prompts per agent, output quality criteria, regression markers.
 
 ## Build / Test / Lint
@@ -65,6 +65,7 @@ No build step and no npm dependencies. The checks:
 
 ```bash
 node scripts/validate-plugin.js          # structure, paths, schema, versions — must pass
+node --test tests/*.test.js              # devpipe CLI and git-guard behaviour — must pass
 claude plugin validate . --strict        # Claude Code's own plugin validator
 claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 --max-cost-usd 5 --no-publish   # behaviour evals (paid model calls)
 ```
@@ -95,10 +96,13 @@ follows the instructions — see `TESTING.md`.
 ## Key Conventions
 
 - **Agents run in isolated context** — each phase agent has its own context window, scoped tools, and model
-- **Parallel code review** — orchestrator invokes 3 code-review agents simultaneously (security, quality, compliance)
+- **One reviewer, one document** — a single code-review agent writes `review.md`; its structure is defined only by `examples/review.example.md`
+- **Turn limits and checkpoints** — a turn-limit cutoff is never DONE: the orchestrator resumes the same agent. Implementation ends with `STATUS: CHECKPOINT` after 6 tasks and a fresh agent resumes
+- **Quick path** — `/quick` runs one implementation agent in `Mode: quick`: no state, no artifacts, no review. `summary.js --hook` and `devpipe stats` recognise it by that prompt line (`scripts/lib/transcript.js`)
+- **Batched calls** — agents put independent tool calls in one turn (guardrails §7)
 - **Shared reference library** — `references/` directory at plugin root, loaded on demand by agents via Read/Glob
 - **Artifact chaining** — each phase produces files the next reads (spec.md → plan.md → code → review.md → test-report.md → docs)
-- **Fix plan files** — code review produces `fix-plan.md`, testing produces `fix-test-plan.md`
+- **Fix input** — fix mode reads the findings in `review.md`; testing produces `fix-test-plan.md`
 - **Failure recovery loops** — code review/testing can block → implementation → re-review/re-test
 - **Pipeline state** tracked in `pipeline-state.json` (v3.0 adds `version`, `orchestration_mode`; later: `code_graph`, `tdd`)
 - **TDD opt-in** — the orchestrator asks "use strict TDD?" before the implementation phase and stores `tdd` (boolean) in state. When true, the implementation agent follows `references/testing/test-driven-development.md` test-first for all production-logic tasks, overriding the plan's per-task test modes.
@@ -128,7 +132,7 @@ When modifying agents, preserve:
 - The YAML frontmatter format (`name`, `description`, `metadata`)
 - The agent-first preflight (it requires the Task tool + phase agents and stops if they're unavailable)
 - Agent-tool invocation with full context passed in each agent prompt, and the NEEDS_INPUT relay (ask → resume the same agent)
-- Parallel code review (3 `code-review` agents, then dedup + merge)
+- Single-reviewer code review (one agent, one `review.md`) and the turn-limit / CHECKPOINT rules
 - The artifact chaining between phases
 - Severity emoji conventions
 - The "suggest next phase, wait for confirmation" interaction pattern

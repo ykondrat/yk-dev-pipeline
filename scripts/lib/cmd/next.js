@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { findStateFile } = require('../state');
 const { readJson, emit } = require('../cli-util');
-const { PHASES } = require('./state');
+const { PHASES, FIX_LOOPS } = require('./state');
 
 // From fix round FIX_CAP implementation escalates; beyond it, findings are
 // parked instead of looping again.
@@ -17,11 +17,6 @@ const FIX_CAP = 3;
 const ESCALATION_MODEL = 'opus';
 const DONE_STATUSES = ['completed', 'skipped'];
 const ENTRY_PHASES = ['brainstorm', 'investigation'];
-// Testing is checked first: a blocked test run wins over a blocked review.
-const FIX_LOOPS = [
-  { phase: 'testing', mode: 'test-fix', file: 'fix-test-plan.md' },
-  { phase: 'code-review', mode: 'fix', file: 'fix-plan.md' },
-];
 
 const fileExists = (dir, name) => fs.existsSync(path.join(dir, name));
 
@@ -66,11 +61,11 @@ const capAction = (loop, round) => ({
   fix_round: round,
 });
 
-const fixAction = (loop, round) => {
+const fixAction = (loop, round, action) => {
   const shouldEscalate = round >= FIX_CAP;
   const escalate = { model: ESCALATION_MODEL, why: `fix round ${round}` };
   return {
-    action: 'invoke',
+    action,
     phase: 'implementation',
     mode: loop.mode,
     reason:
@@ -86,10 +81,15 @@ const fixLoopAction = (ctx) => {
   const isBlocked = (item) => statusOf(ctx, item.phase) === 'blocked';
   const loop = FIX_LOOPS.find(isBlocked);
   if (!loop) return null;
-  const round = (ctx.phases[loop.phase].fix_round || 0) + 1;
   if (!fileExists(ctx.dir, loop.file)) return rerunAction(loop);
+  const recordedRound = ctx.phases[loop.phase].fix_round || 0;
+  // Implementation already works on the recorded round: it isn't a new one.
+  if (statusOf(ctx, 'implementation') === 'in-progress') {
+    return fixAction(loop, Math.max(1, recordedRound), 'resume');
+  }
+  const round = recordedRound + 1;
   if (round > FIX_CAP) return capAction(loop, round);
-  return fixAction(loop, round);
+  return fixAction(loop, round, 'invoke');
 };
 
 const resumeAction = (ctx) => {
@@ -100,6 +100,23 @@ const resumeAction = (ctx) => {
     phase: active,
     mode: active === 'implementation' ? 'resume' : undefined,
     reason: `${active} is in progress`,
+  };
+};
+
+// `state` reopens a blocked phase as pending once implementation is done with
+// the fix; it runs again whether or not it is in selected_phases.
+const recheckAction = (ctx) => {
+  const isReopened = ({ phase }) =>
+    statusOf(ctx, phase) === 'pending' &&
+    Boolean((ctx.phases[phase] || {}).fix_round);
+  const loop = FIX_LOOPS.find(isReopened);
+  if (!loop) return null;
+  const round = ctx.phases[loop.phase].fix_round;
+  return {
+    action: 'invoke',
+    phase: loop.phase,
+    mode: 'rerun',
+    reason: `fix round ${round} is done — run ${loop.phase} again`,
   };
 };
 
@@ -160,7 +177,12 @@ const decide = (state, dir) => {
   const terminal = terminalAction(state);
   if (terminal) return terminal;
   const ctx = buildContext(state, dir);
-  return fixLoopAction(ctx) || resumeAction(ctx) || nextPhaseAction(ctx);
+  return (
+    fixLoopAction(ctx) ||
+    resumeAction(ctx) ||
+    recheckAction(ctx) ||
+    nextPhaseAction(ctx)
+  );
 };
 
 const run = () => {

@@ -45,10 +45,10 @@ const COMMANDS = new Map([
     module: './lib/cmd/review-scope',
     summary: 'base, changed files (incl. uncommitted), size, risk [--base ref]',
   }],
-  ['findings', {
-    module: './lib/cmd/findings',
-    summary: 'merge [files…] [--min-confidence 80] [--out file] — ' +
-      'dedupe reviewer findings',
+  ['review-pack', {
+    module: './lib/cmd/review-pack',
+    summary: '[--base ref] [--since-review] — scope, checks and the full ' +
+      'diff in one file',
   }],
   ['coverage', {
     module: './lib/cmd/coverage',
@@ -57,6 +57,11 @@ const COMMANDS = new Map([
   ['doc-drift', {
     module: './lib/cmd/doc-drift',
     summary: 'env vars and routes used in code but missing from docs',
+  }],
+  ['stats', {
+    module: './lib/cmd/stats',
+    summary: '[--all] [--since YYYY-MM-DD] [--json] — time, turns and ' +
+      'tokens per phase, effort and model',
   }],
 ]);
 

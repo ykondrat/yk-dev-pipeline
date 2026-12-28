@@ -9,7 +9,7 @@ description: >
 model: sonnet
 tools: Read, Grep, Glob, Bash, Write, Edit
 effort: high
-maxTurns: 30
+maxTurns: 50
 memory: project
 color: green
 ---

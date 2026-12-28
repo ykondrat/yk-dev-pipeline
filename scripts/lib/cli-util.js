@@ -95,7 +95,11 @@ const sh = (command, options = {}) => {
 // Run git with an argument array (no shell). Trimmed stdout, or null on
 // failure.
 const git = (args, cwd = process.cwd()) => {
-  const res = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const res = spawnSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: SH_MAX_BUFFER_BYTES,
+  });
   return res.status === 0 ? res.stdout.trim() : null;
 };
 

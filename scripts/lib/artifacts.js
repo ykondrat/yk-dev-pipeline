@@ -106,9 +106,6 @@ const parseReview = (text) => {
   return { findings: Array.from(text.matchAll(FINDING_RE), toFinding) };
 };
 
-const parseFixPlan = (text) =>
-  text ? { fixes: countMatches(text, /^###\s+Fix\s+\d+/gm) || null } : {};
-
 const parseTestReport = (text) => {
   if (!text) return {};
   const failingTests = Array.from(
@@ -137,7 +134,6 @@ module.exports = {
   parseInvestigation,
   parsePlan,
   parseReview,
-  parseFixPlan,
   parseTestReport,
   parseDocReport,
 };

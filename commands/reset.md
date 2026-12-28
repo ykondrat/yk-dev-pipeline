@@ -22,7 +22,8 @@ $ARGUMENTS
    Source code, tests, generated docs and docs/plans/ are left untouched. Proceed?"
 
    Options: Archive and reset / Cancel. On Cancel, stop.
-3. ARCHIVE — move, never delete:
+3. ARCHIVE — move, never delete (review-*.md, findings.json and fix-plan.md come from
+   versions up to 3.3.0):
 
    ```bash
    STAMP=$(date -u +%Y%m%dT%H%M%SZ)
@@ -30,7 +31,7 @@ $ARGUMENTS
    mkdir -p "$DIR"
    for f in pipeline-state.json spec.md plan.md \
             review.md review-security.md review-quality.md review-compliance.md \
-            fix-plan.md fix-test-plan.md test-report.md doc-report.md; do
+            findings.json fix-plan.md fix-test-plan.md test-report.md doc-report.md; do
      [ -f "$f" ] && mv "$f" "$DIR/" && echo "archived $f"
    done
    ```

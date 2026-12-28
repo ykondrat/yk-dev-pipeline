@@ -20,7 +20,7 @@
     "version": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$",
-      "description": "Schema version. Current: 3.3.0."
+      "description": "Schema version. Current: 3.4.0."
     },
     "orchestration_mode": {
       "type": "string",
@@ -29,7 +29,7 @@
     },
     "parallel_review": {
       "type": "boolean",
-      "description": "Whether code review was/should be run as three parallel focus agents (security/quality/compliance) rather than a single full review. Orchestrator hint."
+      "description": "Legacy, not used since one reviewer writes the whole review. Kept only so state files from 3.3.0 and earlier still validate."
     },
     "tdd": {
       "type": "boolean",
@@ -317,7 +317,7 @@
         },
         "finding_outcomes": {
           "type": "array",
-          "description": "Code-review re-review only. Tracks how each prior finding was handled.",
+          "description": "Implementation fix mode only. How each review finding was handled; the code-review re-review reads it from phases.implementation.",
           "items": {
             "type": "object",
             "required": ["id", "status"],

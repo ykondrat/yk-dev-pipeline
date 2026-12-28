@@ -1,4 +1,4 @@
-# 🏗️ Dev Pipeline for Claude — v3.3.0 (Agent-First + Slash Commands + Schema)
+# 🏗️ Dev Pipeline for Claude — v3.4.0 (Agent-First + Slash Commands + Schema)
 
 A comprehensive 6-phase development pipeline that turns Claude into a senior engineering team. From idea to production-ready, tested, documented code — using **independent agents** with isolated context, scoped tools, and per-phase model selection.
 
@@ -14,8 +14,8 @@ A collection of **Claude Code agents, skills, and slash commands** (structured m
 
 ## What's New in v3.1
 
-- **One orchestrator skill** — `dev-pipeline` invokes the 7 phase agents via the Task tool and coordinates parallel code review
-- **Five slash commands** — `/start`, `/continue`, `/status`, `/review`, `/reset`
+- **One orchestrator skill** — `dev-pipeline` invokes the 7 phase agents via the Task tool and handles routing, state and handoffs
+- **Six slash commands** — `/start`, `/quick`, `/continue`, `/status`, `/review`, `/reset`
 - **Canonical JSON Schema** — `pipeline-state.schema.json` validates every state update. Explicit verdict → status mapping.
 - **Operational guardrails** — Every agent has a git-safety + resume-safety section (no unauthorized commits, no clobbering artifacts, idempotent re-runs)
 - **Deduplicated references** — Reference library lives in one place (`references/` at repo root); the phase agents load from this tree on demand
@@ -26,7 +26,7 @@ A collection of **Claude Code agents, skills, and slash commands** (structured m
 - **Independent agents** — Each phase runs in its own context window (no cross-phase pollution)
 - **Scoped tools** — Code review is read-only, investigation can't edit source
 - **Per-phase models** — Opus for complex phases (brainstorm, investigation, review), Sonnet for structured phases (planning, implementation, testing, documentation)
-- **Parallel code review** — 3 agents review simultaneously (security, quality, compliance)
+- **Code review in one document** — one reviewer writes `review.md`: findings, fixes and how to verify them
 - **Self-verification gates** — Every agent validates its output before completing
 - **Research-backed improvements** — Mutation testing, property-based tests, hypothesis-evidence matrix, ADR automation
 
@@ -37,7 +37,7 @@ A collection of **Claude Code agents, skills, and slash commands** (structured m
 - 🔎 **Investigation** (opus, purple) — Root cause analysis + git bisect, hypothesis-evidence matrix, evidence thresholds
 - 📋 **Planning** (sonnet, green) — Task breakdown + DAG dependency analysis, solvability verification, error propagation
 - ⚡ **Implementation** (sonnet, orange) — Strict incremental execution + scaffolding-first, per-task self-verification
-- 🔍 **Code Review** (opus, red) — 18-area review + parallel agents, confidence scoring, trajectory analysis, counterfactual analysis
+- 🔍 **Code Review** (opus, red) — 18-area review in one document, confidence scoring, trajectory analysis, counterfactual analysis
 - 🧪 **Testing** (sonnet, yellow) — Test generation + mutation testing, property-based tests, multi-metric quality assessment
 - 📝 **Documentation** (sonnet, cyan) — Doc generation + ADR automation, living documentation, command verification
 
@@ -104,7 +104,7 @@ After installation, just say: **"Build me a REST API for a task management app"*
 │Documentation │     │    Testing     │     │  Code Review   │   |
 │              │     │                │     │                │   |
 │ README, docs │◀─┐  │ test-report.md │◀─ ┐ │ review.md      │   |
-│ API, deploy  │  │  │ fix-test-plan  │   │ │ fix-plan.md    │   |
+│ API, deploy  │  │  │ fix-test-plan  │   │ │ (with fixes)   │   |
 └──────────────┘  │  └───────┬────────┘   | └────────┬───────┘   |
                   │          │            |          ▼           |
                   │          │            |  ┌────────────────┐  |
@@ -130,7 +130,7 @@ Each phase agent:
 | 1b     | [Investigation](agents/investigation.md)   | Debugging, root cause analysis, refactoring assessment | `spec.md`, investigation report                          |
 | 2      | [Planning](agents/planning.md)             | Task breakdown, dependency graph                       | `plan.md`, `docs/plans/*-plan.md`                        |
 | 3      | [Implementation](agents/implementation.md) | Code writing with quality gates                        | Working code                                             |
-| 4      | [Code Review](agents/code-review.md)       | 18-area strict review                                  | `review.md`, `fix-plan.md`                               |
+| 4      | [Code Review](agents/code-review.md)       | 18-area strict review                                  | `review.md`                                              |
 | 5      | [Testing](agents/testing.md)               | Comprehensive test generation                          | Tests, `test-report.md`, `fix-test-plan.md` (if blocked) |
 | 6      | [Documentation](agents/documentation.md)   | Full project documentation                             | README, API docs, etc.                                   |
 
@@ -138,14 +138,15 @@ Each phase agent:
 
 ## Slash Commands
 
-Installing the plugin registers five slash commands (`/start`, `/continue`, `/status`, `/review`, `/reset`) for explicit pipeline control:
+Installing the plugin registers six slash commands (`/start`, `/quick`, `/continue`, `/status`, `/review`, `/reset`) for explicit pipeline control:
 
 | Command                                                                             | What it does                                                          |
 |-------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
 | `/start <description>`                                                              | Kick off a fresh pipeline run with phase selection                    |
+| `/quick <small change>`                                                             | One small change: one agent, one check, no plan or review             |
 | `/continue [note]`                                                                  | Resume from `pipeline-state.json` — auto-picks next phase or fix loop |
 | `/status`                                                                           | Read-only snapshot of phase progress, findings, blockers              |
-| `/review [full \| security \| quality \| compliance \| parallel \| diff]`           | Trigger code review standalone                                        |
+| `/review [full \| security \| quality \| compliance]`                              | Trigger code review standalone                                        |
 | `/reset [confirm]`                                                                  | Archive current artifacts so a fresh run can start                    |
 
 ## State Schema
@@ -164,7 +165,7 @@ You: "Build me a URL shortener with analytics"
 Claude: [Brainstorm] Asks about requirements, proposes approaches → spec.md
 Claude: [Planning] Breaks into 15 tasks with dependencies → plan.md + docs/plans/
 Claude: [Implementation] Implements in batches without pausing, fast checks after each, full gate at the end
-Claude: [Code Review] Reviews across 18 areas, finds 2 major issues → fix-plan.md
+Claude: [Code Review] Reviews across 18 areas, finds 2 major issues → review.md
 Claude: [Implementation] Fixes the 2 issues
 Claude: [Code Review] Re-reviews (diff mode) → approved
 Claude: [Testing] Writes 47 tests, 2 keep failing → asks: skip or fix?
@@ -202,13 +203,13 @@ dev-pipeline/
 │   ├── code-review.md
 │   ├── testing.md
 │   └── documentation.md                 ← only phase agents here: every .md becomes an agent
-├── bin/devpipe                          ← on PATH: state / gate / next / preflight / plan / review-scope / findings / coverage / doc-drift
+├── bin/devpipe                          ← on PATH: state / gate / next / preflight / plan / review-scope / review-pack / coverage / doc-drift / stats
 ├── hooks/hooks.json                     ← SubagentStop summary for the user + git guard (pipeline never commits)
 ├── skills/                              ← skills
 │   ├── SKILL.md                         ← dev-pipeline (agent orchestrator)
 │   ├── code-graph/SKILL.md              ← code-graph (Graphify knowledge-graph skill)
 │   └── package.json
-├── commands/                            ← slash commands (/start, /continue, /status, /review, /reset)
+├── commands/                            ← slash commands (/start, /quick, /continue, /status, /review, /reset)
 │   ├── start.md
 │   ├── continue.md
 │   ├── status.md
@@ -237,7 +238,6 @@ dev-pipeline/
 │   ├── pipeline-state-investigation.example.json
 │   ├── plan.example.md
 │   ├── review.example.md
-│   ├── fix-plan.example.md
 │   ├── fix-test-plan.example.md
 │   └── test-report.example.md
 ├── pipeline-state.schema.json           ← JSON Schema draft-07 for pipeline-state.json

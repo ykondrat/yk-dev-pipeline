@@ -20,8 +20,12 @@ ARTIFACT: <path(s) the user should look at, or "none">
 
 The orchestrator asks the user and resumes you with the answers. Continue from where you
 stopped; don't redo earlier work. When the phase is finished, end with STATUS: DONE
-(or STATUS: BLOCKED plus the reason) and an ARTIFACT: line. Never write "waiting for
+(or STATUS: BLOCKED plus the reason) and an ARTIFACT: line. Implementation may also end with
+STATUS: CHECKPOINT when a fresh agent should take over the remaining tasks. Never write "waiting for
 your response" without this block.
+
+If you are told you reached the turn limit, continue from where you stopped. Don't redo
+finished work and don't re-read files you already have.
 
 ## 2. Git — the pipeline never commits
 
@@ -29,7 +33,8 @@ your response" without this block.
   git rm, amend, push, force-push or tag. The user stages and commits themselves. A
   plugin hook blocks these inside pipeline agents anyway.
 - Never run git clean -fd, git checkout -- . or git branch -D. They destroy
-  uncommitted work; ask instead.
+  uncommitted work; ask instead. The hook blocks these and switching to an existing
+  branch too. Creating one with git switch -c is allowed once the user agreed.
 - Never push to main / master / release/*. Never switch branches silently.
 - Read-only git is fine: git status, git diff, git log, git show, git blame.
 - In your handoff, list the files you changed (git status --porcelain).
@@ -66,3 +71,17 @@ Open ${CLAUDE_PLUGIN_ROOT}/references/INDEX.md first. It maps topics to the file
 section that cover them. Read only the files your agent file marks as always-read, then
 Grep or read single sections for anything else. Never read a whole large reference "just
 in case".
+
+## 7. Batch your calls
+
+Every turn sends your whole context again, so ten turns with one call each cost far more
+than one turn with ten calls, and turns are capped.
+
+- Put INDEPENDENT calls in ONE turn: every file you already know you need, several
+  searches, git status with git log, edits to different files. One call per turn is only
+  for a call that needs the previous result.
+- Before you call a tool, ask what you will need next, and request that too.
+- Join small shell checks into one command (a; b; c). For a file you will study, Read it
+  whole once instead of in slices with sed or head.
+- Don't re-read a file you just wrote or edited.
+- Don't re-run a check when nothing changed since it passed.

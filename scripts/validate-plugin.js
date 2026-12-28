@@ -9,8 +9,8 @@
 //   1. syntax      every .js under scripts/ and bin/ parses (node --check)
 //   2. frontmatter every agent has name/description/model/tools, a known
 //                  model, and its name matches its file name
-//   3. roster      models in the skills/SKILL.md roster table match the
-//                  agent frontmatter
+//   3. roster      models and tools in the skills/SKILL.md roster table
+//                  match the agent frontmatter
 //   4. paths       every references/…, scripts/…, agents/…, examples/… path
 //                  and every ${CLAUDE_PLUGIN_ROOT}/… path mentioned in
 //                  agents/, skills/, commands/, references/ and hooks/ exists
@@ -46,6 +46,7 @@ const MAX_SKILL_DESCRIPTION_CHARS = 1536;
 const MAX_LINE_CHARS = 80;
 const MAX_LISTED_PROBLEMS = 25;
 const ROSTER_MODEL_COLUMN = 3;
+const ROSTER_TOOLS_COLUMN = 4;
 const VERSION_FILES = ['.skillrc.json', 'skills/package.json'];
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -203,6 +204,22 @@ const findRosterRow = (skillLines, agent) => {
   return skillLines.find((line) => rowRe.test(line));
 };
 
+// The roster names an MCP server once instead of listing its tools.
+const rosterToolName = (tool) => {
+  if (tool.startsWith('mcp__context7__')) return 'Context7';
+  if (tool.startsWith('mcp__claude-in-chrome__')) return 'Chrome';
+  return tool;
+};
+
+// Sorted, unique and without "(no Edit)" remarks, so order doesn't matter.
+const toolSet = (list) => {
+  const tools = list
+    .replace(/\([^)]*\)/g, '')
+    .split(',')
+    .map((tool) => rosterToolName(tool.trim()));
+  return [...new Set(tools)].sort().join(', ');
+};
+
 const checkRoster = (problems) => {
   const skillLines = read('skills/SKILL.md').split('\n');
   for (const agent of AGENTS) {
@@ -217,6 +234,13 @@ const checkRoster = (problems) => {
       problems.push(
         `skills/SKILL.md roster says ${agent} = ${model}, ` +
           `frontmatter says ${meta.model}`,
+      );
+    }
+    const tools = toolSet(row.split('|')[ROSTER_TOOLS_COLUMN]);
+    if (meta && tools !== toolSet(meta.tools)) {
+      problems.push(
+        `skills/SKILL.md roster tools for ${agent}: ${tools}; ` +
+          `frontmatter: ${toolSet(meta.tools)}`,
       );
     }
   }

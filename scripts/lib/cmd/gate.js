@@ -14,6 +14,9 @@
 // Output: one JSON line {gate, ok, steps:[{name, cmd, code, ms, failure[]}]}.
 // A passing step has no output lines; a failing one has at most ~20 lines
 // that explain it. Exit 0 when every step passes, 1 otherwise.
+//
+// With nothing to run, final fails (no check ran, so nothing is proven) and
+// fast passes but is not recorded: an empty run is never evidence.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -135,14 +138,17 @@ const gateEntry = (result) => ({
   gate: result.gate,
   exit_code: result.ok ? 0 : 1,
   commands: result.steps.map((step) => step.cmd),
-  summary: result.steps
-    .map((step) => `${step.name}:${step.code === 0 ? 'pass' : 'FAIL'}`)
-    .join(' '),
+  summary: result.steps.length
+    ? result.steps
+        .map((step) => `${step.name}:${step.code === 0 ? 'pass' : 'FAIL'}`)
+        .join(' ')
+    : EMPTY_GATE_NOTE,
   ran_at: isoNow(),
 });
 
 // Returns the human-readable outcome that is reported as `recorded`.
 const record = (phase, result) => {
+  if (result.ok && !result.steps.length) return 'nothing ran — not recorded';
   const file = findStateFile(process.cwd());
   const state = file ? readJson(file) : null;
   if (!state || !state.phases || !state.phases[phase]) {
@@ -174,18 +180,25 @@ const runStep = (step) => {
 
 const buildResult = (gate, files, steps) => {
   const results = steps.map(runStep);
+  const hasEvidence = steps.length > 0 || gate === 'fast';
   return {
     gate,
-    ok: results.every((step) => step.code === 0),
+    ok: hasEvidence && results.every((step) => step.code === 0),
     changed_files: files.length,
     steps: results,
     ...(steps.length ? {} : { note: EMPTY_GATE_NOTE }),
   };
 };
 
-const run = (args) => {
-  const gate = args._[0];
-  if (!GATES.includes(gate)) throw new UsageError(USAGE);
+// Runs every step of a gate; {ok: false, error} when there is no stack.
+const runGate = (gate) => {
+  const stack = detect();
+  if (!stack.ok) return { gate, ok: false, error: stack.error };
+  const files = changedFiles();
+  return buildResult(gate, files, plan(gate, stack, files));
+};
+
+const dryRun = (gate) => {
   const stack = detect();
   if (!stack.ok) {
     emitFailure({ gate, ok: false, error: stack.error });
@@ -193,15 +206,25 @@ const run = (args) => {
   }
   const files = changedFiles();
   const steps = plan(gate, stack, files);
+  emit({ gate, dry_run: true, changed_files: files.length, steps });
+};
+
+const run = (args) => {
+  const gate = args._[0];
+  if (!GATES.includes(gate)) throw new UsageError(USAGE);
   if (args.flags['dry-run']) {
-    emit({ gate, dry_run: true, changed_files: files.length, steps });
+    dryRun(gate);
     return;
   }
-  const result = buildResult(gate, files, steps);
+  const result = runGate(gate);
+  if (result.error) {
+    emitFailure(result);
+    return;
+  }
   const phase = args.flags.record;
   const recorded = phase ? record(String(phase), result) : undefined;
   emit({ ...result, recorded });
   if (!result.ok) process.exitCode = 1;
 };
 
-module.exports = { run, plan };
+module.exports = { run, runGate };

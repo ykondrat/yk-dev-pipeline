@@ -49,13 +49,14 @@ This invokes the orchestrator, which invokes the 7 phase agents via the Task too
 
 #### Pipeline slash commands
 
-The plugin registers five slash commands for explicit control:
+The plugin registers six slash commands for explicit control:
 
 ```
 /start Build me a URL shortener
+/quick Fix the typo in the login error
 /continue
 /status
-/review parallel
+/review
 /reset
 ```
 
@@ -101,6 +102,17 @@ Kick off a fresh pipeline run. The command uses `AskUserQuestion` to let you sel
 
 Resume-safety: refuses to overwrite an existing `pipeline-state.json`. Use `/continue` or `/reset` instead.
 
+### `/quick <small change>`
+
+One small change without the pipeline: one agent edits the code, runs the type check and the related tests, and reports. No spec, plan, review or `pipeline-state.json`, so you can use it while a pipeline is in progress.
+
+```
+/quick Fix the typo in the login error message
+/quick Raise the request timeout to 10 seconds
+```
+
+The agent stops and suggests `/start` if the change needs more than 3 source files or a new dependency, touches authentication, payments, migrations or a public API contract, or is a bug with an unclear cause. Nobody reviews a quick change: read the diff, or run `/review`.
+
 ### `/continue [note]`
 
 Resume from the current `pipeline-state.json`. The command reads the state, determines the next action (next pending phase, resume in-progress phase, or enter fix loop if a phase is `blocked`), and invokes the corresponding agent. An optional `note` is passed as extra context to the next agent.
@@ -118,25 +130,23 @@ Read-only snapshot. Reads `pipeline-state.json`, validates it against the schema
 /status
 ```
 
-### `/review [full | security | quality | compliance | parallel | diff]`
+### `/review [full | security | quality | compliance]`
 
 Trigger code review standalone — works on any codebase, no prior pipeline required.
 
 | Mode                                  | Behavior                                                                                                    |
 |---------------------------------------|-------------------------------------------------------------------------------------------------------------|
-| `full` (default)                      | One `code-review` agent, all 18 areas → `review.md` + `fix-plan.md`                                         |
-| `security` / `quality` / `compliance` | One focused agent → `review-{focus}.md`                                                                     |
-| `parallel`                            | Three `code-review` agents in parallel (security + quality + compliance), merged into a unified `review.md` |
-| `diff`                                | Review only files changed on the current branch vs `origin/main`                                            |
+| `full` (default)                      | One `code-review` agent, all 18 areas → `review.md`                                                         |
+| `security` / `quality` / `compliance` | The same single agent, only that group of areas → `review.md`                                               |
 
 ```
-/review parallel
-/review diff
+/review
+/review security
 ```
 
 ### `/reset [confirm]`
 
-Archive the current pipeline artifacts (`pipeline-state.json`, `spec.md`, `plan.md`, `review.md`, `fix-plan.md`, `test-report.md`, etc.) to `.pipeline-archive/<timestamp>/` so a fresh run can start. Source code and tests are never touched. Requires explicit confirmation (either the literal `confirm` argument or an `AskUserQuestion` answer).
+Archive the current pipeline artifacts (`pipeline-state.json`, `spec.md`, `plan.md`, `review.md`, `test-report.md`, etc.) to `.pipeline-archive/<timestamp>/` so a fresh run can start. Source code and tests are never touched. Requires explicit confirmation (either the literal `confirm` argument or an `AskUserQuestion` answer).
 
 ```
 /reset
@@ -173,8 +183,7 @@ Example (`--all`):
   Findings   🔴 0 critical  🟡 0 major  🔵 4 minor  ⚪ 7 nitpick
   Top findings
       CR-001  🔵 Minor  Missing timeout on redirect DB fallback
-  Fix plan   9 tasks
-  Outputs    📄 review.md  📄 fix-plan.md
+  Outputs    📄 review.md
 
   Pipeline   🧠✅ → 📋✅ → ⚡✅ → 🔍✅ → 🧪⏳ → 📝◻
 ```
@@ -230,13 +239,27 @@ claude --agent dev-pipeline:code-review
 claude --agent dev-pipeline:testing
 ```
 
-### Parallel Code Review
-The orchestrator automatically runs 3 code-review agents in parallel:
-- **Security focus** — Areas 2, 12, 15, 16, 17
-- **Quality focus** — Areas 1, 3, 4, 5, 6, 7, 8
-- **Compliance focus** — Areas 9, 10, 11, 13, 14, 18
+### Code Review
+One `code-review` agent reviews the change and writes one document, `review.md`. Each
+finding says what is wrong, how to fix it and how to verify the fix, so the implementation
+agent works from the same file. Everything the reviewer needs first (scope, risk tier, check
+results, full diff) comes from one command, `devpipe review-pack`.
 
-Results are consolidated into a unified `review.md` with deduplicated findings.
+### Turn Limits and Checkpoints
+Each agent has a turn limit (`maxTurns`). When an agent reaches it, the orchestrator
+continues the same agent without asking you. Implementation also hands over to a fresh agent
+after every 6 tasks, because a long context makes every turn slower and more expensive.
+
+### Where the Time Goes
+`devpipe stats` shows how long the phase agents work: runs, median minutes, turns and output
+tokens, with one row per phase, effort and model. Ask Claude to run it. It reads the Claude
+Code transcripts on your machine.
+
+```
+devpipe stats                      # this project
+devpipe stats --all                # every project
+devpipe stats --since 2026-12-28   # runs from this date on
+```
 
 ### Isolated Agent Context
 Each phase runs as an agent in its own context window with scoped tools — no cross-phase pollution. This is the only execution mode; the orchestrator invokes agents via the Task tool.
@@ -314,7 +337,7 @@ When you say "next step", "continue", or "go ahead", the orchestrator reads `pip
 | planning: completed, implementation: pending           | Start Implementation                                                                                    |
 | implementation: completed, code-review: pending        | Start Code-Review                                                                                       |
 | code-review: completed (approved), testing: pending    | Start Testing                                                                                           |
-| code-review: blocked                                   | Start Implementation (fix mode — reads fix-plan.md) — always, regardless of `selected_phases`           |
+| code-review: blocked                                   | Start Implementation (fix mode — reads review.md)   — always, regardless of `selected_phases`           |
 | testing: completed, documentation: pending             | Start Documentation                                                                                     |
 | testing: blocked                                       | Start Implementation (test-fix mode — reads fix-test-plan.md) — always, regardless of `selected_phases` |
 | documentation: completed                               | Pipeline complete — summarize and suggest new work                                                      |
@@ -388,7 +411,7 @@ You: "Review the code"
 
 Claude: [Invokes the code-review agent]
   → Reviews across 18 areas
-  → Generates review.md + fix-plan.md
+  → Generates review.md (findings with fixes)
   → Either approves or blocks with fixes
 
 You: "Write tests"
@@ -445,13 +468,13 @@ Claude: "Code review blocked. Found 2 critical and 5 major issues."
 You: "Fix them"
 
 Claude: [Re-invokes the implementation agent]
-  → Reads fix-plan.md
+  → Reads review.md
   → Fixes issues in order
   → Re-runs quality gates
 
 You: "Re-review"
 
-Claude: [Re-invokes the code-review agent in diff mode]
+Claude: [Re-invokes the code-review agent for a re-review]
   → Reviews only changed code
   → Verifies fixes
   → Updates review.md

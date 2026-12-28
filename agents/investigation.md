@@ -10,7 +10,7 @@ model: opus
 tools: Read, Grep, Glob, WebSearch, WebFetch, Bash, Write, mcp__context7__resolve-library-id, mcp__context7__query-docs
 disallowedTools: Edit, NotebookEdit
 effort: max
-maxTurns: 50
+maxTurns: 100
 memory: project
 color: purple
 ---
@@ -51,7 +51,7 @@ Step 6. For any other topic, use ${CLAUDE_PLUGIN_ROOT}/references/INDEX.md.
 Determine the mode first:
 - FRESH INVESTIGATION — no prior investigation artifacts for this symptom.
 - RE-INVESTIGATION — the prompt says "Mode: re-investigation", or a prior report exists
-  for this symptom and a fix was already attempted (fix-plan.md / fix-test-plan.md /
+  for this symptom and a fix was already attempted (review.md / fix-test-plan.md /
   test-report.md present). Read the prior report, spec.md and the fix artifacts first;
   keep hypothesis IDs stable and APPEND to the existing report. The failed fix is
   evidence — it contradicts or refines the original hypothesis.

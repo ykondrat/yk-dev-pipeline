@@ -4,11 +4,14 @@
 // out by hand. Finds the base (merge-base with the default branch; never
 // assumes origin/main), then lists every change against it INCLUDING
 // uncommitted and untracked work (the pipeline never commits).
+// The pipeline's own artifacts (spec, plan, reports, state) are not code under
+// review: they go to `ignored` and don't count towards totals or risk.
 //   --base <ref>   override the base
-//   → {base, base_source, files:[{path, added, deleted, untracked?}], totals,
-//      risk, reasons[]}
+//   → {base, base_source, files:[{path, added, deleted, untracked?}],
+//      ignored[], totals, risk, reasons[]}
 
 const fs = require('node:fs');
+const path = require('node:path');
 const { git, emit, emitFailure } = require('../cli-util');
 
 const RISKY_PATH_RE = new RegExp(
@@ -16,6 +19,26 @@ const RISKY_PATH_RE = new RegExp(
     'payment|billing|migrat|schema\\.prisma|\\.sql$|security|middleware|' +
     'sanitiz|upload)',
   'i',
+);
+// Written by the phase agents at the project root (see commands/reset.md).
+// review-*.md, findings.json and fix-plan.md come from versions up to 3.3.0.
+const PIPELINE_ARTIFACTS = new Set([
+  'pipeline-state.json',
+  'spec.md',
+  'plan.md',
+  'review.md',
+  'review-security.md',
+  'review-quality.md',
+  'review-compliance.md',
+  'findings.json',
+  'fix-plan.md',
+  'fix-test-plan.md',
+  'test-report.md',
+  'doc-report.md',
+]);
+const PIPELINE_PATH_RE = new RegExp(
+  '^(\\.pipeline-archive/|graphify-out/|' +
+    'docs/plans/\\d{4}-\\d{2}-\\d{2}-.+-(design|plan|investigation)\\.md$)',
 );
 const FALLBACK_BASES = ['origin/main', 'origin/master', 'main', 'master'];
 const DEVELOP_BRANCH = 'develop';
@@ -45,17 +68,33 @@ const findBase = (override) => {
   return { base: 'HEAD', source: HEAD_ONLY_SOURCE };
 };
 
-const gitList = (args) => (git(args) || '').split('\n').filter(Boolean);
+// NUL-separated output keeps unusual file names intact.
+const gitFields = (args) => (git(args) || '').split('\0');
 
 const toCount = (stat) => (stat === BINARY_STAT ? 0 : Number(stat));
 
-const parseNumstatLine = (line) => {
-  const parts = line.split('\t');
-  return {
-    path: parts[2],
-    added: toCount(parts[0]),
-    deleted: toCount(parts[1]),
-  };
+// `git diff --numstat -z`: "added\tdeleted\tpath", or for a rename
+// "added\tdeleted\t" followed by the old and the new path. Paths are relative
+// to the repository root.
+const trackedFiles = (base) => {
+  const root = git(['rev-parse', '--show-toplevel']);
+  const fields = gitFields(['diff', '--numstat', '-z', base]);
+  const files = [];
+  let index = 0;
+  while (index < fields.length && fields[index]) {
+    const [added, deleted, name] = fields[index].split('\t');
+    const isRename = !name;
+    const newName = isRename ? fields[index + 2] : name;
+    files.push({
+      path: newName,
+      abs: path.join(root, newName),
+      ...(isRename ? { from: fields[index + 1] } : {}),
+      added: toCount(added),
+      deleted: toCount(deleted),
+    });
+    index += isRename ? 3 : 1;
+  }
+  return files;
 };
 
 // Returns 0 for a file that cannot be read as text (binary or unreadable).
@@ -68,12 +107,18 @@ const countLines = (file) => {
 };
 
 const untrackedFiles = () =>
-  gitList(['ls-files', '--others', '--exclude-standard']).map((file) => ({
-    path: file,
-    added: countLines(file),
-    deleted: 0,
-    untracked: true,
-  }));
+  gitFields(['ls-files', '--others', '--exclude-standard', '-z'])
+    .filter(Boolean)
+    .map((file) => ({
+      path: file,
+      abs: path.resolve(file),
+      added: countLines(file),
+      deleted: 0,
+      untracked: true,
+    }));
+
+const isPipelineArtifact = (file) =>
+  PIPELINE_ARTIFACTS.has(file.path) || PIPELINE_PATH_RE.test(file.path);
 
 const sumOf = (files, field) => files.reduce((n, file) => n + file[field], 0);
 
@@ -107,24 +152,33 @@ const assessRisk = (files) => {
   return { risk, reasons };
 };
 
-const run = (args) => {
-  if (git(['rev-parse', '--is-inside-work-tree']) !== 'true') {
-    emitFailure({ ok: false, error: 'NOT_A_GIT_REPO' });
-    return;
-  }
-  const { base, source } = findBase(args.flags.base);
-  const tracked = gitList(['diff', '--numstat', base]).map(parseNumstatLine);
-  const files = [...tracked, ...untrackedFiles()];
+// Returns null outside a git repository. Files carry `abs` for internal use.
+const resolveScope = (baseOverride) => {
+  if (git(['rev-parse', '--is-inside-work-tree']) !== 'true') return null;
+  const { base, source } = findBase(baseOverride);
+  const changed = [...trackedFiles(base), ...untrackedFiles()];
+  const files = changed.filter((file) => !isPipelineArtifact(file));
+  const ignored = changed.filter(isPipelineArtifact).map((file) => file.path);
   const { risk, reasons } = assessRisk(files);
-  emit({
-    ok: true,
+  return {
     base,
     base_source: source,
     files,
+    ignored,
     totals: totalsOf(files),
     risk,
     reasons,
-  });
+  };
 };
 
-module.exports = { run };
+const run = (args) => {
+  const scope = resolveScope(args.flags.base);
+  if (!scope) {
+    emitFailure({ ok: false, error: 'NOT_A_GIT_REPO' });
+    return;
+  }
+  const files = scope.files.map(({ abs, ...file }) => file);
+  emit({ ok: true, ...scope, files });
+};
+
+module.exports = { run, resolveScope };

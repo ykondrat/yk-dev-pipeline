@@ -2,6 +2,56 @@
 
 All notable changes to this plugin. Versions follow [semver](https://semver.org/).
 
+## [3.4.0] — 2026-12-28
+
+Faster runs and fewer interruptions. Upgrading: a pipeline started with 3.3.0 can continue;
+its fix rounds now read `review.md`, and an old `fix-plan.md` is ignored.
+
+### Fixed
+- **Fix loop.** After a finished fix, `devpipe next` returns the blocked review or test
+  phase for a re-run. Before, it started another fix round. An interrupted fix resumes in
+  the same round.
+- **Empty gate.** `devpipe gate final` fails when there is nothing to run. An empty fast
+  gate is no longer recorded as evidence.
+- **Review scope.** `devpipe review-scope` lists the pipeline's own artifacts under
+  `ignored`. They no longer raise the risk tier.
+- **Resume.** The implementation agent sets its phase to `in-progress` at the start. A
+  phase's first `devpipe state` write without a status now starts the phase.
+- **Git guard.** It also blocks `checkout`, `switch`, `pull` and destructive `branch`
+  flags, and finds git calls in `bash -c`, `if`/`for` bodies, `xargs` and `sudo`. Creating
+  a branch, `stash list|show` and `merge-base` are allowed.
+- **Plan dependencies.** `devpipe plan` reads `Tasks 3, 4, 5`, `Tasks 3-5` and bare
+  numbers. Before, only `Task N` worked.
+- **Finding outcomes.** The re-review reads them from the implementation phase, where they
+  are written.
+- **Agent roster.** Tools in `skills/SKILL.md` match the agents; `validate-plugin.js`
+  checks it.
+
+### Changed
+- **Code review: one reviewer, one document.** One agent writes `review.md`. Before, three
+  reviewers wrote three files and a fourth agent merged them; in real runs the merge took as
+  long as the reviews or longer. `fix-plan.md` is gone: every finding in `review.md` has its fix
+  and how to verify it. The structure is defined only in `examples/review.example.md`.
+  Removed: `devpipe findings`, the `parallel` and `diff` modes of `/review`, and the separate
+  re-check of blocking findings (the reviewer now does it before writing).
+- **Turn limits.** brainstorm 80, investigation 100, planning 50, implementation 150,
+  code-review 100. An agent that reaches its limit is resumed without asking the user, and
+  is no longer mistaken for a finished one.
+- **Effort.** implementation and code-review use `high` instead of `max`.
+- **Implementation checkpoints.** After 6 tasks a fresh agent takes over the rest.
+- **Fewer turns.** Agents batch independent tool calls. Implementation checks types and
+  related tests once per batch instead of after every task.
+
+### Added
+- **`/quick`.** One small change with one agent and one check. No spec, plan, review or
+  state. The agent refuses changes that are too big or risky for it.
+- **`devpipe stats`.** Time, turns and output tokens per phase, effort and model, from the
+  local Claude Code transcripts.
+- **`devpipe review-pack`.** Scope, risk tier, check results and the full diff in one file. It
+  reuses a passing final gate when nothing changed since; `--since-review` shows only the
+  files changed by a fix round.
+- **Tests.** `tests/` covers the CLI and the git guard. Run them with `node --test tests/*.test.js` and in CI.
+
 ## [3.3.0] — 2026-11-26
 
 All version strings are bumped together; `node scripts/validate-plugin.js` checks that

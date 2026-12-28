@@ -182,7 +182,7 @@ Flagged for review:
 - Rate limiter cleanup of expired sorted set members
 ```
 
-FIX MODE (applying fix-plan.md or fix-test-plan.md):
+FIX MODE (applying review.md or fix-test-plan.md):
 ```text
 fix(url-shortener): address code review findings [CR-001..CR-004]
 
@@ -199,7 +199,7 @@ the user stages and commits themselves.
 
 ## Finding Outcome Tracking (Fix Mode)
 
-After applying all fixes from fix-plan.md, produce a finding outcomes table documenting
+After applying all fixes from review.md, produce a finding outcomes table documenting
 what happened to every [CR-NNN]:
 
 | Finding | Status | Reason |

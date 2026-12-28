@@ -50,7 +50,7 @@ On demand:
 ### Step 1: Load Context
 
 Read spec.md (requirements to cover), plan.md (acceptance criteria become test cases),
-review.md / fix-plan.md (findings on error handling, edge cases, security) and
+review.md (findings on error handling, edge cases, security) and
 pipeline-state.json (cross-step impacts from review). Use the code graph per
 guardrails §5, for example to find the integration points of the code under test.
 

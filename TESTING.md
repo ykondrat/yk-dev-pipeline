@@ -102,7 +102,7 @@ down to verify graceful behavior.
 |--------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
 | (After planning produces plan.md) "Start implementing" | Full flow: plan review → batches run back-to-back (no go-ahead asked) → fast gate per batch → Final Gate once → user validation |
 | "Continue" (with last_completed_task in state)         | Resume mode detection                                                                                                           |
-| (With fix-plan.md) "Fix the review issues"             | Fix mode, finding outcome tracking                                                                                              |
+| (With a blocked review.md) "Fix the review issues"             | Fix mode, finding outcome tracking                                                                                              |
 
 ### Code Review
 | Prompt                                           | Tests                                              |
@@ -162,19 +162,29 @@ down to verify graceful behavior.
 - [ ] Fast gate (types + related tests) passed after every batch; Final Gate (types + build + lint + full tests, + npm audit if dependencies changed) passed once at the end
 - [ ] Manual security checks done per batch; npm audit ran after every install
 - [ ] No go-ahead asked between batches unless a gate failed twice, the plan had to change, or a STOP condition applied
+- [ ] Plan with more than 8 tasks: STATUS: CHECKPOINT after 6, a new agent resumes, nobody asks the user
+- [ ] Turn limit reached: the same agent is resumed at once; the phase is not treated as done
 - [ ] Self-review completed (no unaddressed findings)
 - [ ] TDD tasks have test files alongside source files
 - [ ] No `git add` / `git commit` / `git stash` ran; all changes are unstaged and listed in the final summary
 - [ ] pipeline-state.json updated with all fields
 
-### Code Review → review.md + fix-plan.md
-- [ ] Every finding has severity + file:line + code snippet + impact + suggested fix
+### Quick change (/quick)
+- [ ] One agent ran; no preflight, no offers; no pipeline-state.json, spec.md, plan.md or review.md created or changed
+- [ ] A change that is too big or risky ends with BLOCKED before any edit, and /start is suggested
+- [ ] The report names the files and the check result; "nothing ran" is said openly
+- [ ] With a finished implementation phase in the state, no old phase summary is shown
+
+### Code Review → review.md
+- [ ] Every finding has severity + confidence + file:line + problem + fix + verify
 - [ ] No vague findings ("this could be better" — must say what and why)
 - [ ] Security pass results documented
 - [ ] Plan deviations classified (justified/acceptable/problematic)
-- [ ] Fix plan is ordered (critical → major → minor) with verify + regression steps
+- [ ] Findings are ordered (critical → major → minor); sections match examples/review.example.md
+- [ ] ONE document: no review-*.md, findings.json or fix-plan.md on disk; review.md written once
+- [ ] One reviewer agent ran; `devpipe review-pack` ran once and no check was repeated by hand
 - [ ] Verdict matches finding severity (critical findings = block, not approve)
-- [ ] Doc impacts listed in cross-step dependencies
+- [ ] Doc impacts listed under Impacts
 
 ### Testing → test-report.md
 - [ ] Test plan presented before writing

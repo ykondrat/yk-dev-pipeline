@@ -1,6 +1,6 @@
 ---
-description: Run the comprehensive 18-area code review — parallel by default (security/quality/compliance), or full / one focus / diff only.
-argument-hint: "[parallel | full | security | quality | compliance | diff]"
+description: Run the comprehensive 18-area code review — one reviewer, one review.md; optionally only security, quality or compliance.
+argument-hint: "[full | security | quality | compliance]"
 allowed-tools: Skill, Agent, SendMessage, AskUserQuestion, Read, Write, Glob, Grep, Bash
 ---
 
@@ -12,22 +12,19 @@ $ARGUMENTS
 
 ## What to do
 
-1. PICK THE MODE from the argument (default parallel):
-   - parallel → 3 focus reviewers (security, quality, compliance) at once, then one
-     consolidation reviewer → review.md + fix-plan.md.
-   - full → one reviewer covering all 18 areas.
-   - security | quality | compliance → one focus reviewer → review-{focus}.md.
-   - diff → review only what changed (the reviewer finds the base itself — merge-base
-     with the default branch, including uncommitted work; never assume origin/main).
+1. PICK THE MODE from the argument (default full):
+   - full → all 18 areas.
+   - security | quality | compliance → only that group of areas.
+   Every mode uses ONE reviewer and writes ONE document, review.md. It reviews what changed,
+   including uncommitted work (the reviewer finds the base itself). The older names diff and
+   parallel mean full.
 2. Invoke the dev-pipeline:dev-pipeline skill with the Skill tool and the argument
    review {mode}. If the Skill tool can't find it, Read
    ${CLAUDE_PLUGIN_ROOT}/skills/SKILL.md.
-3. Follow its section 4 "Parallel Code Review" (or its single-reviewer fallback) and
-   section 3's NEEDS_INPUT relay. Don't merge the focus files or write
-   pipeline-state.json yourself — the consolidation reviewer does both, including the
-   verdict → status mapping (🛑 Block / ⚠️ Request Changes → blocked; ✅ Approve /
+3. Follow its section 4 "Code Review" and section 3's NEEDS_INPUT and turn-limit rules.
+   Don't write review.md or pipeline-state.json yourself — the reviewer does both, including
+   the verdict → status mapping (🛑 Block / ⚠️ Request Changes → blocked; ✅ Approve /
    ✅ Approve+ → completed). If no state file exists, the skill creates a minimal one
    with selected_phases: ["code-review"].
-4. When it's done, give the user the paths of review.md and fix-plan.md and the
-   verdict, and suggest the next step (/continue for fixes if blocked; testing if
-   approved).
+4. When it's done, give the user the path of review.md and the verdict, and suggest the
+   next step (/continue for fixes if blocked; testing if approved).

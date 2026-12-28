@@ -20,8 +20,8 @@ into every agent.
 | `tools`           | Claude Code / SDK      | Allowlist of tools the agent may call                     | Everything else is denied.                                                                                                                                                                                                                                                                                  |
 | `disallowedTools` | Claude Code / SDK      | Explicit denylist (applied on top of `tools`)             | Used to scope out `Edit` for read-only agents.                                                                                                                                                                                                                                                              |
 | `color`           | Claude Code UI         | Badge color shown in the UI                               | Purely cosmetic.                                                                                                                                                                                                                                                                                            |
-| `effort`          | Claude Code (see note) | Reasoning-effort hint for the agent                       | Values: `low`/`medium`/`high`/`xhigh`/`max`. `max` for brainstorm, investigation, implementation and code-review; `high` for planning, testing and documentation. Honored by Claude Code; the `CLAUDE_CODE_EFFORT_LEVEL` env var overrides it.                                                              |
-| `maxTurns`        | Claude Code            | Hard cap on turns before the agent yields                 | At the cap the agent returns its partial output, marked partial; it can be resumed.                                                                                                                                                                                                                         |
+| `effort`          | Claude Code (see note) | Reasoning-effort hint for the agent                       | Values: `low`/`medium`/`high`/`xhigh`/`max`. `max` for brainstorm and investigation; `high` for the other phases. Honored by Claude Code; the `CLAUDE_CODE_EFFORT_LEVEL` env var overrides it.                                                              |
+| `maxTurns`        | Claude Code            | Hard cap on turns before the agent yields                 | At the cap the agent returns its partial output, marked partial; the orchestrator resumes it. Set from real runs (Dec 2026): at the old caps 31 of 53 reviewers and 43 of 90 implementation agents were cut off.                                                                                                                                                                                                                         |
 | `memory`          | Claude Code            | Persistent agent memory scope: `user`, `project`, `local` | **Honored.** `project` keeps a `MEMORY.md` for the agent inside the user's project (first 200 lines / 25 KB load each run), so the agent remembers project conventions across runs — and it writes files into that project. Use `local` to keep it out of version control, or drop the field to disable it. |
 
 ## Model & effort rationale
@@ -40,10 +40,11 @@ historical accident:
   (executes and reports against a plan), `documentation` (extracts and
   fills templates). Cheaper and faster with no meaningful quality loss.
 
-`effort` is `max` for the phases that make new decisions (brainstorm,
-investigation, implementation, code-review) and `high` for the phases that
-reshape existing work (planning, testing, documentation) — there, `max` adds
-thinking time for little quality gain (scale: `low`/`medium`/`high`/`xhigh`/`max`). This is
+`effort` is `max` for the two phases that make the big decisions (brainstorm,
+investigation) and `high` for the rest. Implementation and code-review used `max`
+until Dec 2026. They take most of the pipeline's time, and Claude Code's docs warn
+that `max` has diminishing returns and can overthink. Compare the levels on real
+runs with `devpipe stats`: it has one row per effort level (scale: `low`/`medium`/`high`/`xhigh`/`max`). This is
 *not* the same as Claude Code's session-only **ultracode** mode, which also
 auto-plans multi-agent workflows and **cannot** be set from a plugin/agent file;
 to run the whole pipeline in ultracode, enable it per session with
